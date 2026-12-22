@@ -1,20 +1,19 @@
 <?php
 
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IzvestajController;
 use App\Http\Controllers\MagacinController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RobaController;
 use App\Http\Controllers\TransakcijaController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
-
 Route::middleware('auth')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-
     Route::get('/', DashboardController::class)->name('dashboard');
+
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::middleware('role:magistar_farmacije')->group(function () {
         Route::get('magacins/create', [MagacinController::class, 'create'])->name('magacins.create');
@@ -47,3 +46,5 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('transakcijas', TransakcijaController::class);
 });
+
+require __DIR__.'/auth.php';

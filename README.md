@@ -10,7 +10,7 @@ Web aplikacija za upravljanje zalihama lekova, magacinima, porudžbinama, prijem
 - **Node.js** >= 18 i **npm** (opciono, za Vite frontend resurse; aplikacija koristi Bootstrap 5.3)
 - **Baza podataka:** SQLite (lokalno) ili MySQL 8.0 (u Docker / Laravel Sail okruženju)
 - **Docker Desktop** (za kontejnerizovano pokretanje putem Laravel Sail-a)
-- **Alati:** Laravel Blueprint (`draft.yaml`), Pest (testiranje), Laravel Pint (stil koda), GitHub Actions (CI)
+- **Alati:** Laravel Blueprint (`draft.yaml`), **Laravel Breeze** (autentifikacija), Pest (testiranje), Laravel Pint (stil koda), GitHub Actions (CI)
 
 ---
 

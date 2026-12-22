@@ -159,10 +159,10 @@
                     </ul>
 
                     <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0">
-                        <div class="text-white text-lg-end lh-sm">
+                        <a href="{{ route('profile.edit') }}" class="text-white text-decoration-none text-lg-end lh-sm">
                             <div class="fw-semibold small">{{ auth()->user()->puno_ime }}</div>
                             <span class="badge bg-white bg-opacity-25 fw-normal">{{ auth()->user()->ulogaLabel() }}</span>
-                        </div>
+                        </a>
                         <form action="{{ route('logout') }}" method="POST" class="m-0">
                             @csrf
                             <button type="submit" class="btn btn-outline-light btn-sm">

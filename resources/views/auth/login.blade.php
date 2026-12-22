@@ -1,111 +1,65 @@
-@extends('layouts.app')
+<x-guest-layout>
+    <!-- Session Status -->
+    <x-auth-session-status class="mb-4" :status="session('status')" />
 
-@section('title', 'Prijava')
+    <form method="POST" action="{{ route('login') }}">
+        @csrf
 
-@section('content')
-    <div class="row justify-content-center align-items-center py-4">
-        <div class="col-md-7 col-lg-5">
-            <div class="text-center mb-4">
-                <div class="bg-pharmacy-subtle text-pharmacy rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
-                    <i class="bi bi-capsule fs-2"></i>
-                </div>
-                <h1 class="h3 fw-bold mb-1">Apoteka USI</h1>
-                <p class="text-muted mb-0">Prijavite se svojim korisničkim nalogom</p>
-            </div>
-
-            <div class="card shadow-sm mb-4">
-                <div class="card-body p-4">
-                    <form action="{{ route('login.attempt') }}" method="POST" novalidate>
-                        @csrf
-
-                        <div class="mb-3">
-                            <label for="username" class="form-label fw-semibold">Korisničko ime</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
-                                <input
-                                    type="text"
-                                    class="form-control @error('username') is-invalid @enderror"
-                                    id="username"
-                                    name="username"
-                                    value="{{ old('username') }}"
-                                    placeholder="npr. mpetrovic"
-                                    autocomplete="username"
-                                    autofocus
-                                    required
-                                >
-                                @error('username')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="password" class="form-label fw-semibold">Lozinka</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-                                <input
-                                    type="password"
-                                    class="form-control @error('password') is-invalid @enderror"
-                                    id="password"
-                                    name="password"
-                                    placeholder="Unesite lozinku"
-                                    autocomplete="current-password"
-                                    required
-                                >
-                                @error('password')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="form-check mb-4">
-                            <input class="form-check-input" type="checkbox" value="1" id="remember" name="remember">
-                            <label class="form-check-label text-muted small" for="remember">
-                                Zapamti me na ovom uređaju
-                            </label>
-                        </div>
-
-                        <button type="submit" class="btn btn-pharmacy w-100 py-2 fw-semibold">
-                            <i class="bi bi-box-arrow-in-right me-1"></i> Prijavi se
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            @if ($demoNalozi->isNotEmpty())
-                <div class="card shadow-sm">
-                    <div class="card-header py-2">
-                        <span class="small fw-semibold text-muted"><i class="bi bi-info-circle me-1"></i> Test nalozi (lozinka: <code>password</code>)</span>
-                    </div>
-                    <div class="list-group list-group-flush">
-                        @foreach ($demoNalozi as $nalog)
-                            <button
-                                type="button"
-                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center demo-login-btn"
-                                data-username="{{ $nalog->username }}"
-                            >
-                                <div>
-                                    <div class="fw-semibold small">{{ $nalog->puno_ime }}</div>
-                                    <div class="text-muted small font-monospace">{{ $nalog->username }}</div>
-                                </div>
-                                <span class="badge bg-pharmacy-subtle text-pharmacy rounded-pill">{{ $nalog->ulogaLabel() }}</span>
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
+        <!-- Username -->
+        <div>
+            <x-input-label for="username" value="Korisničko ime" />
+            <x-text-input id="username" class="block mt-1 w-full" type="text" name="username" :value="old('username')" required autofocus autocomplete="username" />
+            <x-input-error :messages="$errors->get('username')" class="mt-2" />
         </div>
-    </div>
-@endsection
 
-@push('scripts')
-    <script>
-        document.querySelectorAll('.demo-login-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.getElementById('username').value = btn.dataset.username;
-                document.getElementById('password').value = 'password';
-                document.getElementById('username').focus();
-            });
-        });
-    </script>
-@endpush
+        <!-- Password -->
+        <div class="mt-4">
+            <x-input-label for="password" value="Lozinka" />
+
+            <x-text-input id="password" class="block mt-1 w-full"
+                            type="password"
+                            name="password"
+                            required autocomplete="current-password" />
+
+            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        </div>
+
+        <!-- Remember Me -->
+        <div class="block mt-4">
+            <label for="remember_me" class="inline-flex items-center">
+                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
+                <span class="ms-2 text-sm text-gray-600">Zapamti me</span>
+            </label>
+        </div>
+
+        <div class="flex items-center justify-between mt-4">
+            @if (Route::has('register'))
+                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('register') }}">
+                    Registracija
+                </a>
+            @endif
+
+            <x-primary-button class="ms-3">
+                Prijavi se
+            </x-primary-button>
+        </div>
+    </form>
+
+    @if (isset($demoNalozi) && $demoNalozi->isNotEmpty())
+        <div class="mt-6 pt-4 border-t border-gray-200">
+            <p class="text-xs font-semibold text-gray-500 uppercase mb-2">Test nalozi (lozinka: password)</p>
+            <div class="space-y-1.5">
+                @foreach ($demoNalozi as $nalog)
+                    <button
+                        type="button"
+                        onclick="document.getElementById('username').value='{{ $nalog->username }}'; document.getElementById('password').value='password';"
+                        class="w-full text-left px-3 py-2 text-xs rounded-md border border-gray-200 hover:bg-gray-50 flex items-center justify-between"
+                    >
+                        <span><strong>{{ $nalog->puno_ime }}</strong> ({{ $nalog->username }})</span>
+                        <span class="text-gray-500">{{ $nalog->ulogaLabel() }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    @endif
+</x-guest-layout>
