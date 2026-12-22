@@ -12,6 +12,15 @@
 
     <div class="row justify-content-center">
         <div class="col-lg-8">
+            <div class="alert alert-light border shadow-sm small mb-4">
+                <div class="fw-semibold mb-1">Rezime za period {{ $od }} — {{ $do }}:</div>
+                <div>
+                    Prodaja: <strong>{{ number_format($statistika['prodaja_vrednost'], 2, ',', '.') }} RSD</strong> ({{ $statistika['prodaja_kolicina'] }} kom) &middot;
+                    Prijem: <strong>{{ number_format($statistika['prijem_vrednost'], 2, ',', '.') }} RSD</strong> ({{ $statistika['prijem_kolicina'] }} kom) &middot;
+                    Rashod: <strong>{{ number_format($statistika['rashod_vrednost'], 2, ',', '.') }} RSD</strong> ({{ $statistika['rashod_kolicina'] }} kom)
+                </div>
+            </div>
+
             <div class="card shadow-sm">
                 <div class="card-header py-3">
                     <h1 class="h5 fw-bold mb-0">
@@ -23,23 +32,8 @@
                         @csrf
 
                         <div class="mb-3">
-                            <label for="zaposleni_id" class="form-label fw-semibold">Zaposleni <span class="text-danger">*</span></label>
-                            <select
-                                class="form-select @error('zaposleni_id') is-invalid @enderror"
-                                id="zaposleni_id"
-                                name="zaposleni_id"
-                                required
-                            >
-                                <option value="">— Izaberite zaposlenog —</option>
-                                @foreach ($zaposlenis as $zaposleni)
-                                    <option value="{{ $zaposleni->id }}" @selected(old('zaposleni_id') == $zaposleni->id)>
-                                        {{ $zaposleni->ime }} {{ $zaposleni->prezime }} ({{ str_replace('_', ' ', $zaposleni->uloga) }})
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('zaposleni_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                            <label class="form-label fw-semibold">Magistar farmacije</label>
+                            <input type="text" class="form-control bg-light" value="{{ auth()->user()->puno_ime }}" disabled>
                         </div>
 
                         <div class="row g-3 mb-3">
@@ -78,12 +72,17 @@
                         </div>
 
                         <div class="mb-4">
-                            <label for="opis" class="form-label fw-semibold">Opis izveštaja <span class="text-danger">*</span></label>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="opis" class="form-label fw-semibold mb-0">Opis izveštaja <span class="text-danger">*</span></label>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-pharmacy text-decoration-none" id="fillSummaryBtn">
+                                    Popuni iz statistike
+                                </button>
+                            </div>
                             <textarea
                                 class="form-control @error('opis') is-invalid @enderror"
                                 id="opis"
                                 name="opis"
-                                rows="5"
+                                rows="6"
                                 placeholder="Unesite detaljan opis i zaključak izveštaja"
                                 required
                             >{{ old('opis') }}</textarea>
@@ -106,3 +105,15 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        document.getElementById('fillSummaryBtn').addEventListener('click', () => {
+            const summary = `Izveštaj za period {{ $od }} - {{ $do }}:\n`
+                + `- Prodaja: {{ number_format($statistika['prodaja_vrednost'], 2, ',', '.') }} RSD ({{ $statistika['prodaja_kolicina'] }} kom)\n`
+                + `- Prijem: {{ number_format($statistika['prijem_vrednost'], 2, ',', '.') }} RSD ({{ $statistika['prijem_kolicina'] }} kom)\n`
+                + `- Rashod: {{ number_format($statistika['rashod_vrednost'], 2, ',', '.') }} RSD ({{ $statistika['rashod_kolicina'] }} kom)\n`;
+            document.getElementById('opis').value = summary;
+        });
+    </script>
+@endpush

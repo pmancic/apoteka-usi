@@ -96,13 +96,26 @@
         footer {
             margin-top: auto;
         }
+
+        @media print {
+            .navbar, footer, .no-print, .alert {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff !important;
+            }
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #dee2e6 !important;
+            }
+        }
     </style>
     @stack('styles')
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-pharmacy shadow-sm">
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-pharmacy shadow-sm no-print">
         <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url('/') }}">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('dashboard') }}">
                 <span class="bg-white text-pharmacy rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
                     <i class="bi bi-capsule"></i>
                 </span>
@@ -114,46 +127,81 @@
             </button>
 
             <div class="collapse navbar-collapse" id="mainNavbar">
-                <ul class="navbar-nav ms-auto gap-1 mt-2 mt-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->is('/') ? 'active' : '' }}" href="{{ url('/') }}">
-                            <i class="bi bi-house-door me-1"></i> Početna
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('robas.*') ? 'active' : '' }}" href="{{ route('robas.index') }}">
-                            <i class="bi bi-box-seam me-1"></i> Roba
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('magacins.*') ? 'active' : '' }}" href="{{ route('magacins.index') }}">
-                            <i class="bi bi-building me-1"></i> Magacini
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('transakcijas.*') ? 'active' : '' }}" href="{{ route('transakcijas.index') }}">
-                            <i class="bi bi-arrow-left-right me-1"></i> Transakcije
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('izvestajs.*') ? 'active' : '' }}" href="{{ route('izvestajs.index') }}">
-                            <i class="bi bi-file-earmark-text me-1"></i> Izveštaji
-                        </a>
-                    </li>
-                </ul>
+                @auth
+                    <ul class="navbar-nav me-auto gap-1 mt-2 mt-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
+                                <i class="bi bi-house-door me-1"></i> Početna
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('robas.*') ? 'active' : '' }}" href="{{ route('robas.index') }}">
+                                <i class="bi bi-box-seam me-1"></i> Roba
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('magacins.*') ? 'active' : '' }}" href="{{ route('magacins.index') }}">
+                                <i class="bi bi-building me-1"></i> Magacini
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('transakcijas.*') ? 'active' : '' }}" href="{{ route('transakcijas.index') }}">
+                                <i class="bi bi-arrow-left-right me-1"></i> Transakcije
+                            </a>
+                        </li>
+                        @if (auth()->user()->isMagistar())
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('izvestajs.*') ? 'active' : '' }}" href="{{ route('izvestajs.index') }}">
+                                    <i class="bi bi-file-earmark-text me-1"></i> Izveštaji
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
+
+                    <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0">
+                        <div class="text-white text-lg-end lh-sm">
+                            <div class="fw-semibold small">{{ auth()->user()->puno_ime }}</div>
+                            <span class="badge bg-white bg-opacity-25 fw-normal">{{ auth()->user()->ulogaLabel() }}</span>
+                        </div>
+                        <form action="{{ route('logout') }}" method="POST" class="m-0">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-light btn-sm">
+                                <i class="bi bi-box-arrow-right me-1"></i> Odjava
+                            </button>
+                        </form>
+                    </div>
+                @endauth
             </div>
         </div>
     </nav>
 
     <main class="container py-4">
         @if (session('transakcija.id'))
-            <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 d-flex align-items-center" role="alert">
-                <i class="bi bi-check-circle-fill me-2 fs-5"></i>
-                <div>
-                    Transakcija <strong>#{{ session('transakcija.id') }}</strong> je uspešno evidentirana.
-                    <a href="{{ route('transakcijas.show', session('transakcija.id')) }}" class="alert-link ms-1">Prikaži detalje</a>
+            @php
+                $flashTip = session('transakcija.tip');
+                $flashTipLabel = match ($flashTip) {
+                    'porudzbina' => 'Porudžbina',
+                    'prijem' => 'Prijem',
+                    'prodaja' => 'Prodaja',
+                    'rashod' => 'Rashod',
+                    default => 'Transakcija',
+                };
+            @endphp
+            <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                    <div>
+                        {{ $flashTipLabel }} <strong>#{{ session('transakcija.id') }}</strong> je uspešno evidentiran(a) i zalihe su ažurirane.
+                    </div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Zatvori"></button>
+                <div class="d-flex align-items-center gap-2 no-print">
+                    @if ($flashTip && auth()->check() && auth()->user()->mozeTipTransakcije($flashTip))
+                        <a href="{{ route('transakcijas.create', ['tip' => $flashTip]) }}" class="btn btn-success btn-sm">
+                            <i class="bi bi-plus-lg me-1"></i> Novi {{ mb_strtolower($flashTipLabel) }}
+                        </a>
+                    @endif
+                    <button type="button" class="btn-close position-static" data-bs-dismiss="alert" aria-label="Zatvori"></button>
+                </div>
             </div>
         @endif
 
@@ -176,7 +224,7 @@
         @yield('content')
     </main>
 
-    <footer class="bg-white border-top py-3 mt-4">
+    <footer class="bg-white border-top py-3 mt-4 no-print">
         <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 text-muted small">
             <span>&copy; {{ date('Y') }} Apoteka USI — Informacioni sistem za upravljanje apotekom</span>
             <span>Laravel {{ app()->version() }} &middot; Bootstrap 5.3</span>

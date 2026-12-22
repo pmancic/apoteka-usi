@@ -14,12 +14,13 @@ class Transakcija extends Model
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var array<int, string>
      */
     protected $fillable = [
         'zaposleni_id',
         'datum',
         'tip',
+        'status',
         'razlog',
     ];
 
@@ -45,5 +46,36 @@ class Transakcija extends Model
     public function zaposleni(): BelongsTo
     {
         return $this->belongsTo(Zaposleni::class);
+    }
+
+    public function tipLabel(): string
+    {
+        return match ($this->tip) {
+            'porudzbina' => 'Porudžbina',
+            'prijem' => 'Prijem',
+            'prodaja' => 'Prodaja',
+            'rashod' => 'Rashod',
+            default => ucfirst((string) $this->tip),
+        };
+    }
+
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            'zahtev' => 'Zahtev (čeka potvrdu)',
+            'poruceno' => 'Poručeno (čeka prijem)',
+            'primljeno' => 'Primljeno',
+            'evidentirano' => 'Evidentirano',
+            default => ucfirst((string) ($this->status ?? 'evidentirano')),
+        };
+    }
+
+    public function ukupnaVrednost(): float
+    {
+        $stavke = $this->relationLoaded('stavkaTransakcijes')
+            ? $this->stavkaTransakcijes
+            : $this->stavkaTransakcijes()->get();
+
+        return (float) $stavke->sum(fn (StavkaTransakcije $s): float => (float) $s->cena * (int) $s->kolicina);
     }
 }

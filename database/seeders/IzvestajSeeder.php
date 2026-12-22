@@ -14,48 +14,36 @@ class IzvestajSeeder extends Seeder
      */
     public function run(): void
     {
-        $zaposlenis = Zaposleni::all()->keyBy('username');
+        $magistar = Zaposleni::query()
+            ->where('uloga', 'magistar_farmacije')
+            ->first();
 
-        if ($zaposlenis->isEmpty()) {
+        if (! $magistar) {
             return;
         }
 
         $izvestaji = [
             [
-                'username' => 'nnikolic',
                 'datum' => Carbon::now()->subDays(10)->setTime(17, 0),
                 'tip' => 'prijem',
                 'opis' => 'Nedeljni pregled prijema robe u Centralnom magacinu Beograd. Sve pošiljke su proverene i evidentirane bez odstupanja u količini.',
             ],
             [
-                'username' => 'jjovanovic',
                 'datum' => Carbon::now()->subDays(6)->setTime(18, 30),
                 'tip' => 'prodaja',
                 'opis' => 'Povećana potražnja za analgeticima, sprejevima za nos i suplementima vitamina C tokom tekuće nedelje.',
             ],
             [
-                'username' => 'mpetrovic',
                 'datum' => Carbon::now()->subDays(4)->setTime(15, 0),
                 'tip' => 'rashod',
                 'opis' => 'Izvršen otpis artikala sa isteklim rokom trajanja u magacinima Novi Sad i Niš. Preporučena je hitna dopuna artikala SUP-001 i SUP-002.',
             ],
-            [
-                'username' => 'astojanovic',
-                'datum' => Carbon::now()->subDay()->setTime(19, 0),
-                'tip' => 'prodaja',
-                'opis' => 'Dnevni izveštaj prodaje za ogranak Niš. Ostvaren stabilan promet lekova na recept i medicinskih pomagala.',
-            ],
         ];
 
         foreach ($izvestaji as $podaci) {
-            $zaposleni = $zaposlenis->get($podaci['username']);
-            if (! $zaposleni) {
-                continue;
-            }
-
             Izvestaj::firstOrCreate(
                 [
-                    'zaposleni_id' => $zaposleni->id,
+                    'zaposleni_id' => $magistar->id,
                     'datum' => $podaci['datum']->toDateTimeString(),
                     'tip' => $podaci['tip'],
                 ],

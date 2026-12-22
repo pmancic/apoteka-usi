@@ -2,89 +2,264 @@
 
 namespace Tests\Feature\Http\Controllers;
 
-use App\Http\Controllers\TransakcijaController;
-use App\Http\Requests\TransakcijaStoreRequest;
+use App\Models\Magacin;
+use App\Models\MagacinRoba;
+use App\Models\Roba;
 use App\Models\Transakcija;
 use App\Models\Zaposleni;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Carbon;
-use JMac\Testing\Traits\AdditionalAssertions;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * @see TransakcijaController
- */
 final class TransakcijaControllerTest extends TestCase
 {
-    use AdditionalAssertions, RefreshDatabase, WithFaker;
+    use RefreshDatabase;
 
     #[Test]
-    public function index_displays_view(): void
+    public function guest_is_redirected_to_login(): void
     {
-        $transakcijas = Transakcija::factory()->count(3)->create();
-
         $response = $this->get(route('transakcijas.index'));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    #[Test]
+    public function index_displays_view_for_authenticated_user(): void
+    {
+        $user = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+        Transakcija::factory()->count(2)->create(['zaposleni_id' => $user->id]);
+
+        $response = $this->actingAs($user)->get(route('transakcijas.index'));
 
         $response->assertOk();
         $response->assertViewIs('transakcija.index');
-        $response->assertViewHas('transakcijas', $transakcijas);
     }
 
     #[Test]
-    public function create_displays_view(): void
+    public function create_displays_warehouse_picker_first_and_workspace_after(): void
     {
-        $response = $this->get(route('transakcijas.create'));
+        $user = Zaposleni::factory()->create(['uloga' => 'apotekar', 'magacin_id' => null]);
+        $magacin = Magacin::factory()->create();
 
-        $response->assertOk();
-        $response->assertViewIs('transakcija.create');
+        $this->actingAs($user)->get(route('transakcijas.create', ['tip' => 'rashod']))
+            ->assertOk()
+            ->assertViewIs('transakcija.select-magacin');
+
+        $this->actingAs($user)->get(route('transakcijas.create', ['tip' => 'rashod', 'magacin_id' => $magacin->id]))
+            ->assertOk()
+            ->assertViewIs('transakcija.create');
     }
 
     #[Test]
-    public function store_uses_form_request_validation(): void
+    public function prodaja_automatically_uses_employee_assigned_warehouse(): void
     {
-        $this->assertActionUsesFormRequest(
-            TransakcijaController::class,
-            'store',
-            TransakcijaStoreRequest::class
-        );
+        $magacin = Magacin::factory()->create();
+        $apotekar = Zaposleni::factory()->create(['uloga' => 'apotekar', 'magacin_id' => $magacin->id]);
+
+        $this->actingAs($apotekar)->get(route('transakcijas.create', ['tip' => 'prodaja']))
+            ->assertOk()
+            ->assertViewIs('transakcija.create')
+            ->assertViewHas('zakljucanMagacin', true);
     }
 
     #[Test]
-    public function store_saves_and_redirects(): void
+    public function apotekar_creates_order_request_that_magacioner_confirms_and_receives(): void
     {
-        $zaposleni = Zaposleni::factory()->create();
-        $datum = Carbon::parse(fake()->dateTime());
-        $tip = fake()->randomElement(['prijem', 'prodaja', 'rashod']);
+        $apotekar = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+        $magacioner = Zaposleni::factory()->create(['uloga' => 'magacioner']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
 
-        $response = $this->post(route('transakcijas.store'), [
-            'zaposleni_id' => $zaposleni->id,
-            'datum' => $datum->toDateTimeString(),
-            'tip' => $tip,
+        $this->actingAs($apotekar)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'porudzbina',
+            'stavke' => [
+                ['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 200, 'kolicina' => 15],
+            ],
         ]);
 
-        $transakcijas = Transakcija::query()
-            ->where('zaposleni_id', $zaposleni->id)
-            ->where('datum', $datum)
-            ->where('tip', $tip)
-            ->get();
-        $this->assertCount(1, $transakcijas);
-        $transakcija = $transakcijas->first();
+        $zahtev = Transakcija::firstOrFail();
+        $this->assertSame('zahtev', $zahtev->status);
+        $this->assertDatabaseCount('magacin_robas', 0);
 
-        $response->assertRedirect(route('transakcijas.index'));
-        $response->assertSessionHas('transakcija.id', $transakcija->id);
+        $this->actingAs($magacioner)->post(route('transakcijas.potvrdi', $zahtev));
+        $this->assertSame('poruceno', $zahtev->fresh()->status);
+
+        $this->actingAs($magacioner)->post(route('transakcijas.prijem', $zahtev));
+        $this->assertSame('primljeno', $zahtev->fresh()->status);
+        $this->assertDatabaseHas('magacin_robas', [
+            'magacin_id' => $magacin->id,
+            'roba_id' => $roba->id,
+            'kolicina' => 15,
+        ]);
+    }
+
+    #[Test]
+    public function prijem_creates_items_and_increments_stock(): void
+    {
+        $magacioner = Zaposleni::factory()->create(['uloga' => 'magacioner']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
+
+        $response = $this->actingAs($magacioner)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'prijem',
+            'razlog' => 'Isporuka',
+            'stavke' => [
+                [
+                    'magacin_id' => $magacin->id,
+                    'roba_id' => $roba->id,
+                    'cena' => 300,
+                    'kolicina' => 25,
+                ],
+            ],
+        ]);
+
+        $transakcija = Transakcija::firstOrFail();
+        $response->assertRedirect(route('transakcijas.show', $transakcija));
+
+        $this->assertDatabaseHas('stavka_transakcijes', [
+            'transakcija_id' => $transakcija->id,
+            'magacin_id' => $magacin->id,
+            'roba_id' => $roba->id,
+            'kolicina' => 25,
+        ]);
+
+        $this->assertDatabaseHas('magacin_robas', [
+            'magacin_id' => $magacin->id,
+            'roba_id' => $roba->id,
+            'kolicina' => 25,
+        ]);
+    }
+
+    #[Test]
+    public function rashod_validates_reason_and_decrements_stock(): void
+    {
+        $apotekar = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
+
+        MagacinRoba::create([
+            'magacin_id' => $magacin->id,
+            'roba_id' => $roba->id,
+            'kolicina' => 10,
+        ]);
+
+        $this->actingAs($apotekar)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'rashod',
+            'razlog' => '',
+            'stavke' => [
+                ['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 100, 'kolicina' => 3],
+            ],
+        ])->assertSessionHasErrors('razlog');
+
+        $response = $this->actingAs($apotekar)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'rashod',
+            'razlog' => 'Istekao rok trajanja',
+            'stavke' => [
+                ['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 100, 'kolicina' => 3],
+            ],
+        ]);
+
+        $transakcija = Transakcija::firstOrFail();
+        $response->assertRedirect(route('transakcijas.show', $transakcija));
+
+        $this->assertDatabaseHas('magacin_robas', [
+            'magacin_id' => $magacin->id,
+            'roba_id' => $roba->id,
+            'kolicina' => 7,
+        ]);
+    }
+
+    #[Test]
+    public function prodaja_rejects_insufficient_stock(): void
+    {
+        $apotekar = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
+
+        MagacinRoba::create([
+            'magacin_id' => $magacin->id,
+            'roba_id' => $roba->id,
+            'kolicina' => 2,
+        ]);
+
+        $response = $this->actingAs($apotekar)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'prodaja',
+            'stavke' => [
+                ['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 200, 'kolicina' => 5],
+            ],
+        ]);
+
+        $response->assertSessionHasErrors('stavke');
+        $this->assertDatabaseCount('transakcijas', 0);
+        $this->assertDatabaseHas('magacin_robas', [
+            'magacin_id' => $magacin->id,
+            'roba_id' => $roba->id,
+            'kolicina' => 2,
+        ]);
+    }
+
+    #[Test]
+    public function porudzbina_does_not_change_stock_until_received(): void
+    {
+        $magistar = Zaposleni::factory()->create(['uloga' => 'magistar_farmacije']);
+        $magacioner = Zaposleni::factory()->create(['uloga' => 'magacioner']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
+
+        $this->actingAs($magistar)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'porudzbina',
+            'stavke' => [
+                ['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 150, 'kolicina' => 20],
+            ],
+        ]);
+
+        $porudzbina = Transakcija::firstOrFail();
+        $this->assertSame('poruceno', $porudzbina->status);
+        $this->assertDatabaseCount('magacin_robas', 0);
+
+        $this->actingAs($magacioner)->post(route('transakcijas.prijem', $porudzbina));
+
+        $this->assertSame('primljeno', $porudzbina->fresh()->status);
+        $this->assertDatabaseHas('magacin_robas', [
+            'magacin_id' => $magacin->id,
+            'roba_id' => $roba->id,
+            'kolicina' => 20,
+        ]);
+    }
+
+    #[Test]
+    public function magacioner_cannot_create_prodaja(): void
+    {
+        $magacioner = Zaposleni::factory()->create(['uloga' => 'magacioner']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
+
+        $response = $this->actingAs($magacioner)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'prodaja',
+            'stavke' => [
+                ['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 100, 'kolicina' => 1],
+            ],
+        ]);
+
+        $response->assertForbidden();
     }
 
     #[Test]
     public function show_displays_view(): void
     {
-        $transakcija = Transakcija::factory()->create();
+        $user = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+        $transakcija = Transakcija::factory()->create(['zaposleni_id' => $user->id]);
 
-        $response = $this->get(route('transakcijas.show', $transakcija));
+        $response = $this->actingAs($user)->get(route('transakcijas.show', $transakcija));
 
         $response->assertOk();
         $response->assertViewIs('transakcija.show');
-        $response->assertViewHas('transakcija', $transakcija);
     }
 }

@@ -2,83 +2,62 @@
 
 namespace Tests\Feature\Http\Controllers;
 
-use App\Http\Controllers\RobaController;
-use App\Http\Requests\RobaStoreRequest;
 use App\Models\Roba;
+use App\Models\Zaposleni;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
-use JMac\Testing\Traits\AdditionalAssertions;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * @see RobaController
- */
 final class RobaControllerTest extends TestCase
 {
-    use AdditionalAssertions, RefreshDatabase, WithFaker;
+    use RefreshDatabase;
 
     #[Test]
     public function index_displays_view(): void
     {
-        $robas = Roba::factory()->count(3)->create();
+        $user = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+        Roba::factory()->count(3)->create();
 
-        $response = $this->get(route('robas.index'));
-
-        $response->assertOk();
-        $response->assertViewIs('roba.index');
-        $response->assertViewHas('robas', $robas);
+        $this->actingAs($user)->get(route('robas.index'))
+            ->assertOk()
+            ->assertViewIs('roba.index');
     }
 
     #[Test]
-    public function create_displays_view(): void
+    public function magistar_can_create_roba_with_price(): void
     {
-        $response = $this->get(route('robas.create'));
+        $magistar = Zaposleni::factory()->create(['uloga' => 'magistar_farmacije']);
 
-        $response->assertOk();
-        $response->assertViewIs('roba.create');
-    }
-
-    #[Test]
-    public function store_uses_form_request_validation(): void
-    {
-        $this->assertActionUsesFormRequest(
-            RobaController::class,
-            'store',
-            RobaStoreRequest::class
-        );
-    }
-
-    #[Test]
-    public function store_saves_and_redirects(): void
-    {
-        $sifra = fake()->word();
-        $naziv = fake()->word();
-
-        $response = $this->post(route('robas.store'), [
-            'sifra' => $sifra,
-            'naziv' => $naziv,
+        $response = $this->actingAs($magistar)->post(route('robas.store'), [
+            'sifra' => 'LEK-999',
+            'naziv' => 'Test Lek',
+            'cena' => 350.50,
+            'min_kolicina' => 12,
         ]);
 
-        $robas = Roba::query()
-            ->where('sifra', $sifra)
-            ->where('naziv', $naziv)
-            ->get();
-        $this->assertCount(1, $robas);
-        $roba = $robas->first();
+        $roba = Roba::query()->where('sifra', 'LEK-999')->firstOrFail();
+        $response->assertRedirect(route('robas.show', $roba));
+        $this->assertEquals(350.50, (float) $roba->cena);
+    }
 
-        $response->assertRedirect(route('robas.index'));
+    #[Test]
+    public function magacioner_and_apotekar_cannot_create_roba(): void
+    {
+        $magacioner = Zaposleni::factory()->create(['uloga' => 'magacioner']);
+        $apotekar = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+
+        $this->actingAs($magacioner)->get(route('robas.create'))->assertForbidden();
+        $this->actingAs($apotekar)->get(route('robas.create'))->assertForbidden();
     }
 
     #[Test]
     public function show_displays_view(): void
     {
+        $user = Zaposleni::factory()->create(['uloga' => 'apotekar']);
         $roba = Roba::factory()->create();
 
-        $response = $this->get(route('robas.show', $roba));
-
-        $response->assertOk();
-        $response->assertViewIs('roba.show');
-        $response->assertViewHas('roba', $roba);
+        $this->actingAs($user)->get(route('robas.show', $roba))
+            ->assertOk()
+            ->assertViewIs('roba.show');
     }
 }

@@ -12,27 +12,57 @@ class RobaController extends Controller
 {
     public function index(Request $request): View
     {
-        $robas = Roba::all();
+        $query = Roba::query()
+            ->with('magacinRobas')
+            ->orderBy('naziv');
+
+        $search = trim($request->string('q')->toString());
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('naziv', 'like', "%{$search}%")
+                    ->orWhere('sifra', 'like', "%{$search}%");
+            });
+        }
+
+        $filter = $request->string('filter')->toString();
+        if ($filter === 'rok') {
+            $query->whereNotNull('rok_trajanja')
+                ->where('rok_trajanja', '<=', now()->addDays(45)->toDateString());
+        }
+
+        $robas = $query->get();
+
+        if ($filter === 'nisko') {
+            $robas = $robas->filter(fn (Roba $r) => $r->ukupnaKolicina() <= (int) $r->min_kolicina)->values();
+        }
 
         return view('roba.index', [
             'robas' => $robas,
+            'search' => $search,
+            'filter' => $filter,
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(): View
     {
         return view('roba.create');
     }
 
     public function store(RobaStoreRequest $request): RedirectResponse
     {
-        $roba = Roba::create($request->validated());
+        $data = $request->validated();
+        $data['min_kolicina'] = $data['min_kolicina'] ?? 10;
 
-        return redirect()->route('robas.index');
+        $roba = Roba::create($data);
+
+        return redirect()->route('robas.show', $roba)
+            ->with('success', "Artikal \"{$roba->naziv}\" je uspešno dodat u katalog.");
     }
 
-    public function show(Request $request, Roba $roba): View
+    public function show(Roba $roba): View
     {
+        $roba->load(['magacinRobas.magacin']);
+
         return view('roba.show', [
             'roba' => $roba,
         ]);

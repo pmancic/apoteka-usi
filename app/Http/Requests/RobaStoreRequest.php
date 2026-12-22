@@ -11,11 +11,13 @@ class RobaStoreRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->isMagistar() ?? false;
     }
 
     /**
      * Get the validation rules that apply to the request.
+     *
+     * @return array<string, array<int, string>>
      */
     public function rules(): array
     {
@@ -23,6 +25,24 @@ class RobaStoreRequest extends FormRequest
             'sifra' => ['required', 'string', 'max:50', 'unique:robas,sifra'],
             'naziv' => ['required', 'string', 'max:150'],
             'opis' => ['nullable', 'string'],
+            'cena' => ['required', 'numeric', 'min:0'],
+            'rok_trajanja' => ['nullable', 'date'],
+            'min_kolicina' => ['nullable', 'integer', 'min:0'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'sifra.required' => 'Unesite šifru artikla.',
+            'sifra.unique' => 'Artikal sa ovom šifrom već postoji.',
+            'naziv.required' => 'Unesite naziv artikla.',
+            'cena.required' => 'Unesite jediničnu cenu artikla.',
+            'cena.numeric' => 'Cena mora biti broj.',
+            'cena.min' => 'Cena ne može biti negativna.',
         ];
     }
 }

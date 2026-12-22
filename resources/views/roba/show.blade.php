@@ -30,20 +30,38 @@
                 </div>
                 <div class="card-body">
                     <dl class="row mb-0">
-                        <dt class="col-sm-4 text-muted">ID</dt>
-                        <dd class="col-sm-8">#{{ $roba->id }}</dd>
+                        <dt class="col-sm-5 text-muted">Šifra</dt>
+                        <dd class="col-sm-7"><span class="font-monospace">{{ $roba->sifra }}</span></dd>
 
-                        <dt class="col-sm-4 text-muted">Šifra</dt>
-                        <dd class="col-sm-8"><span class="font-monospace">{{ $roba->sifra }}</span></dd>
+                        <dt class="col-sm-5 text-muted">Naziv</dt>
+                        <dd class="col-sm-7 fw-semibold">{{ $roba->naziv }}</dd>
 
-                        <dt class="col-sm-4 text-muted">Naziv</dt>
-                        <dd class="col-sm-8 fw-semibold">{{ $roba->naziv }}</dd>
+                        <dt class="col-sm-5 text-muted">Jedinična cena</dt>
+                        <dd class="col-sm-7 fw-bold text-pharmacy">{{ number_format((float) $roba->cena, 2, ',', '.') }} RSD</dd>
 
-                        <dt class="col-sm-4 text-muted">Opis</dt>
-                        <dd class="col-sm-8">{{ $roba->opis ?: 'Nema unetog opisa.' }}</dd>
+                        <dt class="col-sm-5 text-muted">Rok trajanja</dt>
+                        <dd class="col-sm-7">
+                            @if ($roba->rok_trajanja)
+                                @if ($roba->istekaoRok())
+                                    <span class="badge bg-danger rounded-pill">Istekao ({{ $roba->rok_trajanja->format('d.m.Y.') }})</span>
+                                @elseif ($roba->uskoroIstice(45))
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">{{ $roba->rok_trajanja->format('d.m.Y.') }}</span>
+                                @else
+                                    {{ $roba->rok_trajanja->format('d.m.Y.') }}
+                                @endif
+                            @else
+                                —
+                            @endif
+                        </dd>
 
-                        <dt class="col-sm-4 text-muted">Kreirano</dt>
-                        <dd class="col-sm-8 mb-0">{{ $roba->created_at?->format('d.m.Y. H:i') ?? '—' }}</dd>
+                        <dt class="col-sm-5 text-muted">Min. zaliha</dt>
+                        <dd class="col-sm-7">{{ $roba->min_kolicina }} kom</dd>
+
+                        <dt class="col-sm-5 text-muted">Ukupno stanje</dt>
+                        <dd class="col-sm-7 fw-semibold">{{ $roba->ukupnaKolicina() }} kom</dd>
+
+                        <dt class="col-sm-5 text-muted">Opis</dt>
+                        <dd class="col-sm-7 mb-0">{{ $roba->opis ?: 'Nema unetog opisa.' }}</dd>
                     </dl>
                 </div>
             </div>
@@ -87,7 +105,7 @@
                                         </td>
                                         <td class="text-muted">{{ $stanje->magacin?->adresa ?? '—' }}</td>
                                         <td class="text-end pe-4">
-                                            <span class="badge {{ $stanje->kolicina > 0 ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} rounded-pill px-3">
+                                            <span class="badge {{ $stanje->kolicina > $roba->min_kolicina ? 'bg-success-subtle text-success' : ($stanje->kolicina > 0 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-danger-subtle text-danger') }} rounded-pill px-3">
                                                 {{ $stanje->kolicina }} kom
                                             </span>
                                         </td>

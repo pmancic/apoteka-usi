@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Magacin;
 use App\Models\Zaposleni;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -13,6 +14,8 @@ class ZaposleniSeeder extends Seeder
      */
     public function run(): void
     {
+        $magacini = Magacin::all()->keyBy('naziv');
+
         $zaposlenis = [
             [
                 'ime' => 'Marko',
@@ -20,6 +23,7 @@ class ZaposleniSeeder extends Seeder
                 'username' => 'mpetrovic',
                 'password' => Hash::make('password'),
                 'uloga' => 'magistar_farmacije',
+                'magacin_id' => null,
             ],
             [
                 'ime' => 'Jelena',
@@ -27,6 +31,7 @@ class ZaposleniSeeder extends Seeder
                 'username' => 'jjovanovic',
                 'password' => Hash::make('password'),
                 'uloga' => 'apotekar',
+                'magacin_id' => $magacini->get('Centralni magacin Beograd')?->id,
             ],
             [
                 'ime' => 'Nikola',
@@ -34,6 +39,7 @@ class ZaposleniSeeder extends Seeder
                 'username' => 'nnikolic',
                 'password' => Hash::make('password'),
                 'uloga' => 'magacioner',
+                'magacin_id' => $magacini->get('Centralni magacin Beograd')?->id,
             ],
             [
                 'ime' => 'Ana',
@@ -41,6 +47,7 @@ class ZaposleniSeeder extends Seeder
                 'username' => 'astojanovic',
                 'password' => Hash::make('password'),
                 'uloga' => 'apotekar',
+                'magacin_id' => $magacini->get('Apoteka Niš — Magacin')?->id,
             ],
             [
                 'ime' => 'Stefan',
@@ -48,11 +55,12 @@ class ZaposleniSeeder extends Seeder
                 'username' => 'silic',
                 'password' => Hash::make('password'),
                 'uloga' => 'magacioner',
+                'magacin_id' => $magacini->get('Magacin Novi Sad')?->id,
             ],
         ];
 
         foreach ($zaposlenis as $zaposleni) {
-            Zaposleni::firstOrCreate(
+            Zaposleni::updateOrCreate(
                 ['username' => $zaposleni['username']],
                 $zaposleni,
             );

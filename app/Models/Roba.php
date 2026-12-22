@@ -13,12 +13,15 @@ class Roba extends Model
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var array<int, string>
      */
     protected $fillable = [
         'sifra',
         'naziv',
         'opis',
+        'cena',
+        'rok_trajanja',
+        'min_kolicina',
     ];
 
     /**
@@ -30,6 +33,9 @@ class Roba extends Model
     {
         return [
             'id' => 'integer',
+            'cena' => 'decimal:2',
+            'rok_trajanja' => 'date',
+            'min_kolicina' => 'integer',
         ];
     }
 
@@ -41,5 +47,28 @@ class Roba extends Model
     public function stavkaTransakcijes(): HasMany
     {
         return $this->hasMany(StavkaTransakcije::class);
+    }
+
+    public function ukupnaKolicina(): int
+    {
+        if ($this->relationLoaded('magacinRobas')) {
+            return (int) $this->magacinRobas->sum('kolicina');
+        }
+
+        return (int) $this->magacinRobas()->sum('kolicina');
+    }
+
+    public function istekaoRok(): bool
+    {
+        return $this->rok_trajanja !== null && $this->rok_trajanja->isPast();
+    }
+
+    public function uskoroIstice(int $dani = 30): bool
+    {
+        if ($this->rok_trajanja === null || $this->istekaoRok()) {
+            return false;
+        }
+
+        return $this->rok_trajanja->lessThanOrEqualTo(now()->addDays($dani));
     }
 }

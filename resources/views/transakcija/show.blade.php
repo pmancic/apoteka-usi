@@ -1,57 +1,95 @@
 @extends('layouts.app')
 
-@section('title', 'Transakcija #' . $transakcija->id)
+@section('title', $transakcija->tipLabel() . ' #' . $transakcija->id)
 
 @section('content')
     @php
         $tipBadge = match ($transakcija->tip) {
-            'prijem' => ['class' => 'bg-success-subtle text-success', 'label' => 'Prijem', 'icon' => 'bi-arrow-down-circle'],
-            'prodaja' => ['class' => 'bg-primary-subtle text-primary', 'label' => 'Prodaja', 'icon' => 'bi-cart-check'],
-            'rashod' => ['class' => 'bg-danger-subtle text-danger', 'label' => 'Rashod', 'icon' => 'bi-dash-circle'],
-            default => ['class' => 'bg-secondary-subtle text-secondary', 'label' => ucfirst($transakcija->tip), 'icon' => 'bi-circle'],
+            'porudzbina' => ['class' => 'bg-warning-subtle text-warning-emphasis', 'label' => 'Porudžbina', 'doc' => 'Potvrda o porudžbini', 'icon' => 'bi-bag-plus'],
+            'prijem' => ['class' => 'bg-success-subtle text-success', 'label' => 'Prijem', 'doc' => 'Potvrda o prijemu robe', 'icon' => 'bi-arrow-down-circle'],
+            'prodaja' => ['class' => 'bg-primary-subtle text-primary', 'label' => 'Prodaja', 'doc' => 'Račun kupovine', 'icon' => 'bi-cart-check'],
+            'rashod' => ['class' => 'bg-danger-subtle text-danger', 'label' => 'Rashod', 'doc' => 'Potvrda o rashodu robe', 'icon' => 'bi-dash-circle'],
+            default => ['class' => 'bg-secondary-subtle text-secondary', 'label' => ucfirst($transakcija->tip), 'doc' => 'Dokument', 'icon' => 'bi-circle'],
         };
     @endphp
 
-    <nav aria-label="breadcrumb" class="mb-3">
+    <nav aria-label="breadcrumb" class="mb-3 no-print">
         <ol class="breadcrumb mb-0">
             <li class="breadcrumb-item"><a href="{{ route('transakcijas.index') }}" class="text-pharmacy text-decoration-none">Transakcije</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Transakcija #{{ $transakcija->id }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ $tipBadge['label'] }} #{{ $transakcija->id }}</li>
         </ol>
     </nav>
 
-    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3 flex-wrap">
-            <h1 class="h3 fw-bold mb-0">Transakcija #{{ $transakcija->id }}</h1>
+            <h1 class="h3 fw-bold mb-0">{{ $tipBadge['doc'] }} #{{ $transakcija->id }}</h1>
             <span class="badge {{ $tipBadge['class'] }} rounded-pill px-3 py-2">
                 <i class="bi {{ $tipBadge['icon'] }} me-1"></i>{{ $tipBadge['label'] }}
             </span>
+            @if ($transakcija->tip === 'porudzbina')
+                <span class="badge {{ $transakcija->status === 'primljeno' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} rounded-pill px-3 py-2">
+                    {{ $transakcija->statusLabel() }}
+                </span>
+            @endif
         </div>
-        <a href="{{ route('transakcijas.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Nazad na listu
-        </a>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'zahtev' && auth()->user()->hasRole('magacioner', 'magistar_farmacije'))
+                <form action="{{ route('transakcijas.potvrdi', $transakcija) }}" method="POST" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-warning text-dark">
+                        <i class="bi bi-check2-circle me-1"></i> Potvrdi zahtev
+                    </button>
+                </form>
+            @endif
+            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'poruceno' && auth()->user()->hasRole('magacioner', 'magistar_farmacije'))
+                <form action="{{ route('transakcijas.prijem', $transakcija) }}" method="POST" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-box-arrow-in-down me-1"></i> Evidentiraj prijem robe
+                    </button>
+                </form>
+            @endif
+            <button type="button" onclick="window.print()" class="btn btn-outline-primary">
+                <i class="bi bi-printer me-1"></i> Štampaj
+            </button>
+            @if (auth()->user()->mozeTipTransakcije($transakcija->tip))
+                <a href="{{ route('transakcijas.create', ['tip' => $transakcija->tip]) }}" class="btn btn-pharmacy">
+                    <i class="bi bi-plus-lg me-1"></i> Novi {{ mb_strtolower($tipBadge['label']) }}
+                </a>
+            @endif
+            <a href="{{ route('transakcijas.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Nazad
+            </a>
+        </div>
     </div>
 
     <div class="row g-4">
-        <div class="col-lg-5">
+        <div class="col-lg-4">
             <div class="card shadow-sm h-100">
                 <div class="card-header py-3">
                     <h2 class="h6 fw-bold mb-0">
-                        <i class="bi bi-info-circle text-pharmacy me-2"></i>Detalji transakcije
+                        <i class="bi bi-info-circle text-pharmacy me-2"></i>Detalji dokumenta
                     </h2>
                 </div>
                 <div class="card-body">
                     <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted">Broj</dt>
+                        <dd class="col-sm-8 fw-semibold">#{{ $transakcija->id }}</dd>
+
                         <dt class="col-sm-4 text-muted">Datum</dt>
                         <dd class="col-sm-8">{{ $transakcija->datum?->format('d.m.Y. H:i') ?? '—' }}</dd>
 
                         <dt class="col-sm-4 text-muted">Tip</dt>
                         <dd class="col-sm-8">{{ $tipBadge['label'] }}</dd>
 
+                        <dt class="col-sm-4 text-muted">Status</dt>
+                        <dd class="col-sm-8">{{ $transakcija->statusLabel() }}</dd>
+
                         <dt class="col-sm-4 text-muted">Zaposleni</dt>
                         <dd class="col-sm-8">
                             @if ($transakcija->zaposleni)
-                                <span class="fw-semibold">{{ $transakcija->zaposleni->ime }} {{ $transakcija->zaposleni->prezime }}</span>
-                                <div class="small text-muted">{{ str_replace('_', ' ', ucfirst($transakcija->zaposleni->uloga)) }}</div>
+                                <span class="fw-semibold">{{ $transakcija->zaposleni->puno_ime }}</span>
+                                <div class="small text-muted">{{ $transakcija->zaposleni->ulogaLabel() }}</div>
                             @else
                                 ID: {{ $transakcija->zaposleni_id }}
                             @endif
@@ -64,11 +102,11 @@
             </div>
         </div>
 
-        <div class="col-lg-7">
+        <div class="col-lg-8">
             <div class="card shadow-sm h-100">
                 <div class="card-header py-3 d-flex justify-content-between align-items-center">
                     <h2 class="h6 fw-bold mb-0">
-                        <i class="bi bi-list-ul text-pharmacy me-2"></i>Stavke transakcije
+                        <i class="bi bi-list-ul text-pharmacy me-2"></i>Stavke dokumenta
                     </h2>
                     <span class="badge bg-pharmacy-subtle text-pharmacy rounded-pill">{{ $transakcija->stavkaTransakcijes->count() }}</span>
                 </div>
@@ -86,7 +124,7 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th class="ps-4">Roba</th>
+                                    <th class="ps-4">Šifra / Roba</th>
                                     <th>Magacin</th>
                                     <th class="text-end">Cena</th>
                                     <th class="text-end">Količina</th>
@@ -100,8 +138,11 @@
                                         $ukupno += $iznos;
                                     @endphp
                                     <tr>
-                                        <td class="ps-4 fw-semibold">
-                                            {{ $stavka->roba?->naziv ?? 'Roba #' . $stavka->roba_id }}
+                                        <td class="ps-4">
+                                            <div class="fw-semibold">{{ $stavka->roba?->naziv ?? 'Roba #' . $stavka->roba_id }}</div>
+                                            @if ($stavka->roba?->sifra)
+                                                <div class="small text-muted font-monospace">{{ $stavka->roba->sifra }}</div>
+                                            @endif
                                         </td>
                                         <td class="text-muted">
                                             {{ $stavka->magacin?->naziv ?? 'Magacin #' . $stavka->magacin_id }}
@@ -115,7 +156,7 @@
                             <tfoot class="table-light">
                                 <tr>
                                     <th colspan="4" class="text-end">Ukupno:</th>
-                                    <th class="text-end pe-4 text-pharmacy text-nowrap">{{ number_format($ukupno, 2, ',', '.') }} RSD</th>
+                                    <th class="text-end pe-4 text-pharmacy text-nowrap fs-6">{{ number_format($ukupno, 2, ',', '.') }} RSD</th>
                                 </tr>
                             </tfoot>
                         </table>

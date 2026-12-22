@@ -24,9 +24,9 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->call([
+            MagacinSeeder::class,
             ZaposleniSeeder::class,
             RobaSeeder::class,
-            MagacinSeeder::class,
             MagacinRobaSeeder::class,
             TransakcijaSeeder::class,
             IzvestajSeeder::class,

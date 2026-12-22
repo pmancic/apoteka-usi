@@ -22,38 +22,88 @@
                     <form action="{{ route('robas.store') }}" method="POST" novalidate>
                         @csrf
 
-                        <div class="mb-3">
-                            <label for="sifra" class="form-label fw-semibold">Šifra <span class="text-danger">*</span></label>
-                            <input
-                                type="text"
-                                class="form-control @error('sifra') is-invalid @enderror"
-                                id="sifra"
-                                name="sifra"
-                                value="{{ old('sifra') }}"
-                                maxlength="50"
-                                placeholder="npr. LEK-001"
-                                required
-                            >
-                            @error('sifra')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label for="sifra" class="form-label fw-semibold">Šifra <span class="text-danger">*</span></label>
+                                <input
+                                    type="text"
+                                    class="form-control @error('sifra') is-invalid @enderror"
+                                    id="sifra"
+                                    name="sifra"
+                                    value="{{ old('sifra') }}"
+                                    maxlength="50"
+                                    placeholder="npr. LEK-010"
+                                    required
+                                >
+                                @error('sifra')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-8">
+                                <label for="naziv" class="form-label fw-semibold">Naziv <span class="text-danger">*</span></label>
+                                <input
+                                    type="text"
+                                    class="form-control @error('naziv') is-invalid @enderror"
+                                    id="naziv"
+                                    name="naziv"
+                                    value="{{ old('naziv') }}"
+                                    maxlength="150"
+                                    placeholder="npr. Brufen 400mg"
+                                    required
+                                >
+                                @error('naziv')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="naziv" class="form-label fw-semibold">Naziv <span class="text-danger">*</span></label>
-                            <input
-                                type="text"
-                                class="form-control @error('naziv') is-invalid @enderror"
-                                id="naziv"
-                                name="naziv"
-                                value="{{ old('naziv') }}"
-                                maxlength="150"
-                                placeholder="npr. Brufen 400mg"
-                                required
-                            >
-                            @error('naziv')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label for="cena" class="form-label fw-semibold">Jedinična cena (RSD) <span class="text-danger">*</span></label>
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    class="form-control @error('cena') is-invalid @enderror"
+                                    id="cena"
+                                    name="cena"
+                                    value="{{ old('cena', '0.00') }}"
+                                    required
+                                >
+                                @error('cena')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="rok_trajanja" class="form-label fw-semibold">Rok trajanja</label>
+                                <input
+                                    type="date"
+                                    class="form-control @error('rok_trajanja') is-invalid @enderror"
+                                    id="rok_trajanja"
+                                    name="rok_trajanja"
+                                    value="{{ old('rok_trajanja') }}"
+                                >
+                                @error('rok_trajanja')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="min_kolicina" class="form-label fw-semibold">Minimalna zaliha</label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    class="form-control @error('min_kolicina') is-invalid @enderror"
+                                    id="min_kolicina"
+                                    name="min_kolicina"
+                                    value="{{ old('min_kolicina', 10) }}"
+                                >
+                                @error('min_kolicina')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
 
                         <div class="mb-4">

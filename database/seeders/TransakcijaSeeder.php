@@ -30,6 +30,7 @@ class TransakcijaSeeder extends Seeder
                 'username' => 'nnikolic',
                 'datum' => Carbon::now()->subDays(12)->setTime(9, 30),
                 'tip' => 'prijem',
+                'status' => 'evidentirano',
                 'razlog' => 'Redovna isporuka od dobavljača Galenika Distribution.',
                 'stavke' => [
                     ['magacin' => 'Centralni magacin Beograd', 'sifra' => 'LEK-001', 'cena' => 320.00, 'kolicina' => 50],
@@ -41,6 +42,7 @@ class TransakcijaSeeder extends Seeder
                 'username' => 'jjovanovic',
                 'datum' => Carbon::now()->subDays(9)->setTime(14, 15),
                 'tip' => 'prodaja',
+                'status' => 'evidentirano',
                 'razlog' => null,
                 'stavke' => [
                     ['magacin' => 'Centralni magacin Beograd', 'sifra' => 'LEK-001', 'cena' => 420.00, 'kolicina' => 5],
@@ -52,6 +54,7 @@ class TransakcijaSeeder extends Seeder
                 'username' => 'silic',
                 'datum' => Carbon::now()->subDays(7)->setTime(11, 0),
                 'tip' => 'prijem',
+                'status' => 'evidentirano',
                 'razlog' => 'Dopuna zaliha za ogranak Novi Sad.',
                 'stavke' => [
                     ['magacin' => 'Magacin Novi Sad', 'sifra' => 'SUP-001', 'cena' => 445.00, 'kolicina' => 60],
@@ -62,16 +65,18 @@ class TransakcijaSeeder extends Seeder
                 'username' => 'mpetrovic',
                 'datum' => Carbon::now()->subDays(5)->setTime(16, 40),
                 'tip' => 'rashod',
+                'status' => 'evidentirano',
                 'razlog' => 'Istekao rok trajanja za seriju B2024-11.',
                 'stavke' => [
-                    ['magacin' => 'Magacin Novi Sad', 'sifra' => 'SUP-002', 'cena' => 620.00, 'kolicina' => 8],
-                    ['magacin' => 'Apoteka Niš — Magacin', 'sifra' => 'SUP-001', 'cena' => 450.00, 'kolicina' => 5],
+                    ['magacin' => 'Magacin Novi Sad', 'sifra' => 'SUP-002', 'cena' => 680.00, 'kolicina' => 8],
+                    ['magacin' => 'Apoteka Niš — Magacin', 'sifra' => 'SUP-001', 'cena' => 520.00, 'kolicina' => 5],
                 ],
             ],
             [
                 'username' => 'astojanovic',
                 'datum' => Carbon::now()->subDays(2)->setTime(10, 20),
                 'tip' => 'prodaja',
+                'status' => 'evidentirano',
                 'razlog' => 'Prodaja na šalteru uz recept i OTC artikli.',
                 'stavke' => [
                     ['magacin' => 'Apoteka Niš — Magacin', 'sifra' => 'LEK-004', 'cena' => 860.00, 'kolicina' => 2],
@@ -83,9 +88,32 @@ class TransakcijaSeeder extends Seeder
                 'username' => 'mpetrovic',
                 'datum' => Carbon::now()->subDay()->setTime(13, 5),
                 'tip' => 'rashod',
+                'status' => 'evidentirano',
                 'razlog' => 'Oštećena ambalaža prilikom transporta.',
                 'stavke' => [
                     ['magacin' => 'Centralni magacin Beograd', 'sifra' => 'KOZ-001', 'cena' => 540.00, 'kolicina' => 3],
+                ],
+            ],
+            [
+                'username' => 'mpetrovic',
+                'datum' => Carbon::now()->subHours(4),
+                'tip' => 'porudzbina',
+                'status' => 'poruceno',
+                'razlog' => 'Hitna dopuna artikala sa niskim zalihama.',
+                'stavke' => [
+                    ['magacin' => 'Magacin Novi Sad', 'sifra' => 'SUP-002', 'cena' => 620.00, 'kolicina' => 40],
+                    ['magacin' => 'Apoteka Niš — Magacin', 'sifra' => 'SUP-001', 'cena' => 480.00, 'kolicina' => 30],
+                ],
+            ],
+            [
+                'username' => 'jjovanovic',
+                'datum' => Carbon::now()->subHours(1),
+                'tip' => 'porudzbina',
+                'status' => 'zahtev',
+                'razlog' => 'Ponestaje na šalteru, potrebna dopuna.',
+                'stavke' => [
+                    ['magacin' => 'Centralni magacin Beograd', 'sifra' => 'LEK-004', 'cena' => 860.00, 'kolicina' => 15],
+                    ['magacin' => 'Centralni magacin Beograd', 'sifra' => 'POM-001', 'cena' => 980.00, 'kolicina' => 10],
                 ],
             ],
         ];
@@ -103,6 +131,7 @@ class TransakcijaSeeder extends Seeder
                     'tip' => $podaci['tip'],
                 ],
                 [
+                    'status' => $podaci['status'],
                     'razlog' => $podaci['razlog'],
                 ],
             );
