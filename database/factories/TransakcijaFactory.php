@@ -15,7 +15,7 @@ class TransakcijaFactory extends Factory
         return [
             'zaposleni_id' => Zaposleni::factory(),
             'datum' => fake()->dateTime(),
-            'tip' => fake()->randomElement(["prijem","prodaja","rashod"]),
+            'tip' => fake()->randomElement(['prijem', 'prodaja', 'rashod']),
             'razlog' => fake()->text(),
         ];
     }

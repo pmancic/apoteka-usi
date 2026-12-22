@@ -10,9 +10,16 @@
             </h1>
             <p class="text-muted mb-0">Pregled svih magacina i njihovih lokacija</p>
         </div>
-        <span class="badge bg-pharmacy-subtle text-pharmacy rounded-pill px-3 py-2 fs-6">
-            Ukupno: {{ $magacins->count() }}
-        </span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-pharmacy-subtle text-pharmacy rounded-pill px-3 py-2 fs-6">
+                Ukupno: {{ $magacins->count() }}
+            </span>
+            @if (auth()->user()->isMagistar())
+                <a href="{{ route('magacins.create') }}" class="btn btn-pharmacy btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i> Novi magacin
+                </a>
+            @endif
+        </div>
     </div>
 
     @if ($magacins->isEmpty())

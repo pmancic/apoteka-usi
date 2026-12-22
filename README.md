@@ -1,59 +1,151 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Apoteka USI — Sistem za upravljanje apotekom
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Web aplikacija za upravljanje zalihama lekova, magacinima, porudžbinama, prijemom, prodajom, rashodom i izveštajima u apoteci, sa višekorisničkim pristupom i kontrolom pristupa po ulogama (`magacioner`, `apotekar`, `magistar_farmacije`).
 
-## About Laravel
+## Korišćene tehnologije i zahtevi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **PHP** >= 8.2
+- **Laravel** 12
+- **Composer** >= 2.x
+- **Node.js** >= 18 i **npm** (opciono, za Vite frontend resurse; aplikacija koristi Bootstrap 5.3)
+- **Baza podataka:** SQLite (lokalno) ili MySQL 8.0 (u Docker / Laravel Sail okruženju)
+- **Docker Desktop** (za kontejnerizovano pokretanje putem Laravel Sail-a)
+- **Alati:** Laravel Blueprint (`draft.yaml`), Pest (testiranje), Laravel Pint (stil koda), GitHub Actions (CI)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Preuzimanje projekta
 
-## Learning Laravel
+```bash
+git clone <URL_GITHUB_REPOZITORIJUMA>
+cd apoteka-usi
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Lokalno pokretanje (bez Docker-a)
 
-## Laravel Sponsors
+1. **Instalacija zavisnosti:**
+   ```bash
+   composer install
+   npm install
+   ```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+2. **Konfiguracija `.env` fajla i generisanje ključa:**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Podrazumevano aplikacija koristi SQLite (`DB_CONNECTION=sqlite`). Ako fajl baze ne postoji, kreirajte ga:
+   ```bash
+   touch database/database.sqlite
+   ```
 
-### Premium Partners
+3. **Priprema baze podataka i inicijalnih podataka (migracije + seederi):**
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+4. **Priprema frontend resursa (opciono):**
+   ```bash
+   npm run build
+   ```
 
-## Contributing
+5. **Pokretanje aplikacije:**
+   ```bash
+   php artisan serve
+   ```
+   Aplikacija je dostupna na: `http://127.0.0.1:8000`
+   Za zaustavljanje pritisnite `Ctrl + C`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Pokretanje u kontejnerizovanom okruženju (Laravel Sail / Docker)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Konfiguracija kontejnera se nalazi u fajlu [`compose.yaml`](compose.yaml) i definiše servise:
+- `laravel.test` — PHP 8.3 aplikacioni kontejner
+- `mysql` — MySQL 8.0 baza podataka
 
-## Security Vulnerabilities
+1. **Priprema `.env` fajla za MySQL (Sail):**
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=mysql
+   DB_PORT=3306
+   DB_DATABASE=apoteka_usi
+   DB_USERNAME=sail
+   DB_PASSWORD=password
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+2. **Pokretanje kontejnera:**
+   ```bash
+   ./vendor/bin/sail up -d
+   ```
+   *(ili `docker compose up -d`)*
 
-## License
+3. **Migracije i seederi unutar kontejnera:**
+   ```bash
+   ./vendor/bin/sail artisan key:generate
+   ./vendor/bin/sail artisan migrate:fresh --seed
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+4. Aplikacija je dostupna na: `http://localhost`
+
+5. **Zaustavljanje kontejnera:**
+   ```bash
+   ./vendor/bin/sail down
+   ```
+
+---
+
+## Demonstracioni korisnici
+
+Lozinka za sve test naloge je: **`password`**
+
+| Korisničko ime | Ime i prezime | Uloga | Ovlašćenja |
+| :--- | :--- | :--- | :--- |
+| `mpetrovic` | Marko Petrović | Magistar farmacije | Roba CRUD, Magacini CRUD, Izveštaji CRUD, Porudžbine (kreiranje, odobravanje/odbijanje), Prodaja, Rashod |
+| `jjovanovic` | Jelena Jovanović | Apotekar | Prodaja, Rashod, slanje Porudžbine na odobrenje, pregled kataloga i zaliha |
+| `nnikolic` | Nikola Nikolić | Magacioner | Prijem robe (ručni i po odobrenim porudžbinama), pregled magacina i zaliha |
+
+---
+
+## REST API
+
+Implementiran je REST API resurs za katalog robe (`/api/roba`) bez dodatne autentifikacije za lokalni razvoj i testiranje, sa JSON odgovorima (`RobaResource`):
+
+| Metoda | Ruta | Opis | Status kod |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/roba` | Lista sve robe (podržava `?q=` pretragu) | `200 OK` |
+| `POST` | `/api/roba` | Dodavanje nove robe | `201 Created` / `422` |
+| `GET` | `/api/roba/{roba}` | Detalji jednog artikla | `200 OK` / `404` |
+| `PUT` / `PATCH` | `/api/roba/{roba}` | Izmena artikla | `200 OK` / `422` |
+| `DELETE` | `/api/roba/{roba}` | Brisanje artikla | `204 No Content` / `409` |
+
+Primer poziva:
+```bash
+curl -H "Accept: application/json" http://127.0.0.1:8000/api/roba
+```
+
+---
+
+## Pokretanje testova i provera stila koda
+
+- **Pokretanje svih testova (Unit + Feature):**
+  ```bash
+  php artisan test
+  ```
+- **Pokretanje pojedinačnog test fajla ili metode:**
+  ```bash
+  php artisan test tests/Unit/RobaUnitTest.php
+  php artisan test --filter=rashod_validates_reason_and_decrements_stock
+  ```
+- **Provera stila koda (Laravel Pint — bez izmene fajlova):**
+  ```bash
+  vendor/bin/pint --test
+  ```
+
+---
+
+## Licenca
+
+Projekat je licenciran pod **MIT licencom** — detalji se nalaze u fajlu [`LICENSE`](LICENSE).

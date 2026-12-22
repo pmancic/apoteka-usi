@@ -26,9 +26,21 @@
                 <i class="bi {{ $tipBadge['icon'] }} me-1"></i>{{ $tipBadge['label'] }}
             </span>
         </div>
-        <a href="{{ route('izvestajs.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Nazad na listu
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('izvestajs.edit', $izvestaj) }}" class="btn btn-outline-primary">
+                <i class="bi bi-pencil me-1"></i> Izmeni
+            </a>
+            <form action="{{ route('izvestajs.destroy', $izvestaj) }}" method="POST" class="m-0" onsubmit="return confirm('Obrisati ovaj izveštaj?');">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="bi bi-trash me-1"></i> Obriši
+                </button>
+            </form>
+            <a href="{{ route('izvestajs.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Nazad na listu
+            </a>
+        </div>
     </div>
 
     <div class="row justify-content-center">

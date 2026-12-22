@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('prezime', 100);
             $table->string('username', 100)->unique();
             $table->string('password');
-            $table->enum('uloga', ["magacioner","apotekar","magistar_farmacije"]);
+            $table->enum('uloga', ['magacioner', 'apotekar', 'magistar_farmacije']);
             $table->timestamps();
         });
     }
