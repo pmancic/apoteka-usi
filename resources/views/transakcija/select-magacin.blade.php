@@ -3,7 +3,7 @@
 @php
     $meta = match ($tip) {
         'porudzbina' => [
-            'title' => auth()->user()->isApotekar() ? 'Zahtev za porudžbinu' : 'Nova porudžbina',
+            'title' => auth()->user()->isApotekar() ? 'Porudžbina robe' : 'Nova porudžbina',
             'desc' => 'Izaberite magacin za koji želite da pošaljete porudžbinu.',
             'icon' => 'bi-bag-plus',
             'badge' => 'bg-warning-subtle text-warning-emphasis',
@@ -95,3 +95,4 @@
         @endforelse
     </div>
 @endsection
+

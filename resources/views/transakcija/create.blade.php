@@ -3,11 +3,11 @@
 @php
     $meta = match ($tip) {
         'porudzbina' => [
-            'title' => $isZahtev ? 'Zahtev za porudžbinu' : 'Nova porudžbina',
-            'btn' => $isZahtev ? 'Pošalji zahtev' : 'Potvrdi porudžbinu',
+            'title' => $isZahtev ? 'Porudžbina robe' : 'Nova porudžbina',
+            'btn' => $isZahtev ? 'Pošalji porudžbinu' : 'Potvrdi porudžbinu',
             'icon' => 'bi-bag-plus',
             'badge' => 'bg-warning-subtle text-warning-emphasis',
-            'effect' => $isZahtev ? 'Šalje zahtev magacioneru/magistru na potvrdu.' : 'Kreira porudžbinu koja čeka prijem u magacin.',
+            'effect' => $isZahtev ? 'Šalje porudžbinu magistru farmacije na odobrenje.' : 'Kreira odobrenu porudžbinu koja čeka prijem u magacin.',
             'check_stock' => false,
         ],
         'prijem' => [
@@ -44,9 +44,7 @@
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb mb-0">
             <li class="breadcrumb-item"><a href="{{ route('transakcijas.index') }}" class="text-pharmacy text-decoration-none">Transakcije</a></li>
-            @if (! $zakljucanMagacin)
-                <li class="breadcrumb-item"><a href="{{ route('transakcijas.create', ['tip' => $tip]) }}" class="text-pharmacy text-decoration-none">Izbor magacina</a></li>
-            @endif
+            <li class="breadcrumb-item"><a href="{{ route('transakcijas.create', ['tip' => $tip]) }}" class="text-pharmacy text-decoration-none">Izbor magacina</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ $meta['title'] }}</li>
         </ol>
     </nav>
@@ -60,19 +58,14 @@
                 <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
                     <i class="bi bi-building text-pharmacy me-1"></i>{{ $magacin->naziv }}
                 </span>
-                @if ($zakljucanMagacin)
-                    <span class="badge bg-pharmacy-subtle text-pharmacy rounded-pill px-2 py-1 small">vaša lokacija</span>
-                @endif
             </div>
             <h1 class="h3 fw-bold mb-1">{{ $meta['title'] }} — {{ $magacin->naziv }}</h1>
             <p class="text-muted small mb-0">{{ $meta['effect'] }}</p>
         </div>
         <div class="d-flex gap-2">
-            @if (! $zakljucanMagacin)
-                <a href="{{ route('transakcijas.create', ['tip' => $tip]) }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-arrow-left-right me-1"></i> Promeni magacin
-                </a>
-            @endif
+            <a href="{{ route('transakcijas.create', ['tip' => $tip]) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left-right me-1"></i> Promeni magacin
+            </a>
             <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-arrow-left me-1"></i> Početna
             </a>
@@ -95,8 +88,12 @@
         <input type="hidden" name="tip" value="{{ $tip }}">
 
         <div class="card shadow-sm mb-4">
-            <div class="card-header py-3">
-                <h2 class="h6 fw-bold mb-0"><i class="bi bi-plus-circle text-pharmacy me-2"></i>Dodaj stavku iz magacina {{ $magacin->naziv }}</h2>
+            <div class="card-header py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-search text-pharmacy me-2"></i>Stanje u magacinu i dodavanje stavke</h2>
+                <div class="input-group input-group-sm" style="max-width: 280px;">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="robaSearch" placeholder="Pretraga po šifri ili nazivu...">
+                </div>
             </div>
             <div class="card-body p-4">
                 @if ($robas->isEmpty())
@@ -105,20 +102,31 @@
                         U ovom magacinu trenutno nema raspoloživih artikala.
                     </div>
                 @else
+                    <div class="table-responsive border rounded mb-3" style="max-height: 220px; overflow-y: auto;">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th class="ps-3">Šifra</th>
+                                    <th>Artikal</th>
+                                    <th class="text-end">Cena</th>
+                                    <th class="text-end pe-3">Na stanju</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockTableBody"></tbody>
+                        </table>
+                    </div>
+
                     <div class="row g-3 align-items-end">
                         <div class="col-md-5">
-                            <label for="pickerRoba" class="form-label fw-semibold small mb-1">Lek / Artikal</label>
+                            <label for="pickerRoba" class="form-label fw-semibold small mb-1">Izabrani artikal</label>
                             <select class="form-select" id="pickerRoba">
-                                <option value="">— Izaberite artikal —</option>
+                                <option value="">— Izaberite iz tabele iznad ili liste —</option>
                                 @foreach ($robas as $roba)
                                     @php
                                         $qty = $robasData[$roba->id]['kolicina'] ?? 0;
                                     @endphp
                                     <option value="{{ $roba->id }}">
-                                        [{{ $roba->sifra }}] {{ $roba->naziv }}
-                                        @if (in_array($tip, ['prodaja', 'rashod'], true))
-                                            ({{ $qty }} kom na stanju)
-                                        @endif
+                                        [{{ $roba->sifra }}] {{ $roba->naziv }} ({{ $qty }} kom)
                                     </option>
                                 @endforeach
                             </select>
@@ -142,7 +150,7 @@
                     </div>
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 small text-muted">
-                        <div id="selectedInfo">Izaberite artikal da biste videli trenutno stanje i rok trajanja.</div>
+                        <div id="selectedInfo">Kliknite na red u tabeli ili izaberite artikal iz liste.</div>
                         <div>Iznos stavke: <strong id="linePreview" class="text-dark">0,00 RSD</strong></div>
                     </div>
                     <div class="text-danger small mt-2 d-none" id="itemErrorBox"></div>
@@ -162,7 +170,7 @@
                             <th class="ps-4">Šifra</th>
                             <th>Artikal</th>
                             <th class="text-end">Jed. cena</th>
-                            <th class="text-end">Količina</th>
+                            <th class="text-end" style="width: 130px;">Količina</th>
                             <th class="text-end">Iznos</th>
                             <th class="pe-4 text-end"></th>
                         </tr>
@@ -230,6 +238,8 @@
         const checkStock = @json($meta['check_stock']);
         const stareStavke = @json($stareStavke);
 
+        const robaSearch = document.getElementById('robaSearch');
+        const stockTableBody = document.getElementById('stockTableBody');
         const pickerRoba = document.getElementById('pickerRoba');
         const pickerCena = document.getElementById('pickerCena');
         const pickerKolicina = document.getElementById('pickerKolicina');
@@ -267,6 +277,63 @@
             linePreview.textContent = formatRsd(cena * kolicina);
         }
 
+        function selectRoba(robaId) {
+            if (!pickerRoba) return;
+            pickerRoba.value = String(robaId || '');
+            clearError();
+            const r = robasData[String(pickerRoba.value)];
+            if (!r) {
+                selectedInfo.textContent = 'Kliknite na red u tabeli ili izaberite artikal iz liste.';
+                pickerCena.value = '0.00';
+                updateLinePreview();
+                renderStockTable();
+                return;
+            }
+            pickerCena.value = Number(r.cena || 0).toFixed(2);
+            const qtyCls = r.kolicina > 0 ? 'text-success' : 'text-danger';
+            const rok = r.rok_trajanja ? ` · Rok trajanja: <strong>${r.rok_trajanja}</strong>` : '';
+            selectedInfo.innerHTML = `Na stanju u ovom magacinu: <strong class="${qtyCls}">${r.kolicina} kom</strong>${rok}`;
+            updateLinePreview();
+            renderStockTable();
+        }
+
+        function renderStockTable() {
+            if (!stockTableBody) return;
+            const query = (robaSearch?.value || '').trim().toLowerCase();
+            const list = Object.values(robasData).filter(r => {
+                if (!query) return true;
+                return r.naziv.toLowerCase().includes(query) || r.sifra.toLowerCase().includes(query);
+            });
+
+            if (list.length === 0) {
+                stockTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Nema pronađenih artikala.</td></tr>';
+                return;
+            }
+
+            stockTableBody.innerHTML = list.map(r => {
+                const qtyClass = r.kolicina === 0
+                    ? 'bg-danger-subtle text-danger'
+                    : (r.kolicina <= r.min_kolicina ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success');
+                const expiryTag = r.istekao_rok
+                    ? '<span class="badge bg-danger ms-1">istekao rok</span>'
+                    : (r.uskoro_istice ? '<span class="badge bg-warning text-dark ms-1">ističe</span>' : '');
+                const activeClass = String(pickerRoba?.value) === String(r.id) ? 'table-active' : '';
+
+                return `
+                    <tr class="stock-row ${activeClass}" style="cursor: pointer;" data-roba-id="${r.id}">
+                        <td class="ps-3 font-monospace small">${r.sifra}</td>
+                        <td><span class="fw-semibold small">${r.naziv}</span>${expiryTag}</td>
+                        <td class="text-end small text-nowrap">${formatRsd(r.cena)}</td>
+                        <td class="text-end pe-3"><span class="badge ${qtyClass} rounded-pill">${r.kolicina} kom</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            stockTableBody.querySelectorAll('.stock-row').forEach(row => {
+                row.addEventListener('click', () => selectRoba(row.dataset.robaId));
+            });
+        }
+
         function renderStavke() {
             itemsCountBadge.textContent = stavke.length;
 
@@ -288,6 +355,7 @@
                 const r = robasData[String(s.roba_id)];
                 const iznos = Number(s.cena) * Number(s.kolicina);
                 total += iznos;
+                const maxAttr = checkStock && r ? `max="${r.kolicina}"` : '';
 
                 return `
                     <tr>
@@ -297,10 +365,20 @@
                             <input type="hidden" name="stavke[${idx}][magacin_id]" value="${magacinId}">
                             <input type="hidden" name="stavke[${idx}][roba_id]" value="${s.roba_id}">
                             <input type="hidden" name="stavke[${idx}][cena]" value="${s.cena}">
-                            <input type="hidden" name="stavke[${idx}][kolicina]" value="${s.kolicina}">
                         </td>
                         <td class="text-end text-nowrap">${formatRsd(s.cena)}</td>
-                        <td class="text-end fw-semibold">${s.kolicina}</td>
+                        <td class="text-end">
+                            <input
+                                type="number"
+                                step="1"
+                                min="1"
+                                ${maxAttr}
+                                name="stavke[${idx}][kolicina]"
+                                value="${s.kolicina}"
+                                data-index="${idx}"
+                                class="form-control form-control-sm text-end qty-inline-input"
+                            >
+                        </td>
                         <td class="text-end text-nowrap fw-semibold">${formatRsd(iznos)}</td>
                         <td class="pe-4 text-end">
                             <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 remove-btn" data-index="${idx}">
@@ -313,6 +391,29 @@
 
             grandTotalEl.textContent = formatRsd(total);
 
+            stavkeBody.querySelectorAll('.qty-inline-input').forEach(input => {
+                input.addEventListener('change', () => {
+                    clearError();
+                    const idx = Number(input.dataset.index);
+                    const novaKol = parseInt(input.value, 10);
+                    if (Number.isNaN(novaKol) || novaKol < 1) {
+                        input.value = stavke[idx].kolicina;
+                        return;
+                    }
+                    if (checkStock) {
+                        const r = robasData[String(stavke[idx].roba_id)];
+                        const dostupno = Number(r?.kolicina || 0);
+                        if (novaKol > dostupno) {
+                            showError(`Nema dovoljno robe na stanju. Dostupno: ${dostupno} kom.`);
+                            input.value = stavke[idx].kolicina;
+                            return;
+                        }
+                    }
+                    stavke[idx].kolicina = novaKol;
+                    renderStavke();
+                });
+            });
+
             stavkeBody.querySelectorAll('.remove-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     stavke.splice(Number(btn.dataset.index), 1);
@@ -321,24 +422,8 @@
             });
         }
 
-        if (pickerRoba) {
-            pickerRoba.addEventListener('change', () => {
-                clearError();
-                const r = robasData[String(pickerRoba.value)];
-                if (!r) {
-                    selectedInfo.textContent = 'Izaberite artikal da biste videli trenutno stanje i rok trajanja.';
-                    pickerCena.value = '0.00';
-                    updateLinePreview();
-                    return;
-                }
-                pickerCena.value = Number(r.cena || 0).toFixed(2);
-                const qtyCls = r.kolicina > 0 ? 'text-success' : 'text-danger';
-                const rok = r.rok_trajanja ? ` · Rok trajanja: <strong>${r.rok_trajanja}</strong>` : '';
-                selectedInfo.innerHTML = `Na stanju u ovom magacinu: <strong class="${qtyCls}">${r.kolicina} kom</strong>${rok}`;
-                updateLinePreview();
-            });
-        }
-
+        if (robaSearch) robaSearch.addEventListener('input', renderStockTable);
+        if (pickerRoba) pickerRoba.addEventListener('change', () => selectRoba(pickerRoba.value));
         if (pickerCena) pickerCena.addEventListener('input', updateLinePreview);
         if (pickerKolicina) pickerKolicina.addEventListener('input', updateLinePreview);
 
@@ -401,6 +486,7 @@
             }));
         }
 
+        renderStockTable();
         renderStavke();
     </script>
 @endpush

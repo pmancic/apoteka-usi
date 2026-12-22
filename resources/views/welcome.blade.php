@@ -87,7 +87,7 @@
                         <span class="bg-warning-subtle text-warning-emphasis rounded-3 p-2"><i class="bi bi-bag-plus"></i></span>
                     </div>
                     <div class="h4 fw-bold mb-0">
-                        <a href="{{ route('transakcijas.index', ['tip' => 'porudzbina', 'status' => 'poruceno']) }}" class="text-decoration-none text-dark">
+                        <a href="{{ route('transakcijas.index', ['tip' => 'porudzbina', 'status' => 'odobreno']) }}" class="text-decoration-none text-dark">
                             {{ $aktivnePorudzbine }}
                         </a>
                         <span class="fs-6 fw-normal text-muted">čeka prijem</span>
@@ -99,7 +99,7 @@
 
     <div class="card shadow-sm mb-4">
         <div class="card-header py-3 d-flex justify-content-between align-items-center">
-            <h2 class="h6 fw-bold mb-0"><i class="bi bi-hourglass-split text-warning me-2"></i>Zahtevi za porudžbinu koji čekaju vašu potvrdu</h2>
+            <h2 class="h6 fw-bold mb-0"><i class="bi bi-hourglass-split text-warning me-2"></i>Porudžbine apotekara koje čekaju vaše odobrenje</h2>
             <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">{{ $zahteviZaPotvrdu->count() }}</span>
         </div>
         @if ($zahteviZaPotvrdu->isEmpty())
@@ -109,14 +109,18 @@
                 @foreach ($zahteviZaPotvrdu as $zahtev)
                     <div class="list-group-item p-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
                         <div>
-                            <div class="fw-semibold">Zahtev #{{ $zahtev->id }} <span class="text-muted fw-normal small">&middot; {{ $zahtev->stavkaTransakcijes->first()?->magacin?->naziv }}</span></div>
+                            <div class="fw-semibold">Porudžbina #{{ $zahtev->id }} <span class="text-muted fw-normal small">&middot; {{ $zahtev->stavkaTransakcijes->first()?->magacin?->naziv }}</span></div>
                             <div class="small text-muted">{{ $zahtev->zaposleni?->puno_ime }} &middot; {{ $zahtev->datum?->format('d.m.Y. H:i') }} &middot; {{ $zahtev->stavkaTransakcijes->count() }} stavki</div>
                         </div>
                         <div class="d-flex gap-2">
                             <a href="{{ route('transakcijas.show', $zahtev) }}" class="btn btn-outline-secondary btn-sm">Detalji</a>
-                            <form action="{{ route('transakcijas.potvrdi', $zahtev) }}" method="POST" class="m-0">
+                            <form action="{{ route('transakcijas.odobri', $zahtev) }}" method="POST" class="m-0">
                                 @csrf
-                                <button type="submit" class="btn btn-warning text-dark btn-sm">Potvrdi</button>
+                                <button type="submit" class="btn btn-success btn-sm">Odobri</button>
+                            </form>
+                            <form action="{{ route('transakcijas.odbij', $zahtev) }}" method="POST" class="m-0">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Odbij</button>
                             </form>
                         </div>
                     </div>
@@ -250,3 +254,4 @@
         @endif
     </div>
 @endsection
+

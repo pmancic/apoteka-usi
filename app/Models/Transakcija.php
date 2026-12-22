@@ -62,12 +62,68 @@ class Transakcija extends Model
     public function statusLabel(): string
     {
         return match ($this->status) {
-            'zahtev' => 'Zahtev (čeka potvrdu)',
-            'poruceno' => 'Poručeno (čeka prijem)',
-            'primljeno' => 'Primljeno',
-            'evidentirano' => 'Evidentirano',
-            default => ucfirst((string) ($this->status ?? 'evidentirano')),
+            'na_cekanju' => 'Na čekanju (čeka odobrenje)',
+            'odobreno' => 'Odobreno (čeka prijem)',
+            'odbijeno' => 'Odbijeno',
+            'zavrseno' => 'Završeno',
+            default => ucfirst((string) ($this->status ?? 'zavrseno')),
         };
+    }
+
+    public function statusBadgeClass(): string
+    {
+        return match ($this->status) {
+            'na_cekanju' => 'bg-warning-subtle text-warning-emphasis',
+            'odobreno' => 'bg-info-subtle text-info-emphasis',
+            'odbijeno' => 'bg-danger-subtle text-danger',
+            default => 'bg-success-subtle text-success',
+        };
+    }
+
+    public function jePorudzbina(): bool
+    {
+        return $this->tip === 'porudzbina';
+    }
+
+    /**
+     * Porudžbina je zaključana kada je završena (primljena) ili odbijena.
+     */
+    public function mozeIzmeniti(Zaposleni $user): bool
+    {
+        if (! $user->mozeTipTransakcije($this->tip)) {
+            return false;
+        }
+
+        if ($this->jePorudzbina()) {
+            if (in_array($this->status, ['zavrseno', 'odbijeno'], true)) {
+                return false;
+            }
+
+            if ($user->isApotekar() && $this->status !== 'na_cekanju') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function mozeObrisati(Zaposleni $user): bool
+    {
+        if (! $user->mozeTipTransakcije($this->tip)) {
+            return false;
+        }
+
+        if ($this->jePorudzbina()) {
+            if ($this->status === 'zavrseno') {
+                return false;
+            }
+
+            if ($user->isApotekar() && ! in_array($this->status, ['na_cekanju', 'odbijeno'], true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function ukupnaVrednost(): float

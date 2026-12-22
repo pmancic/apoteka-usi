@@ -38,28 +38,20 @@ final class TransakcijaControllerTest extends TestCase
     #[Test]
     public function create_displays_warehouse_picker_first_and_workspace_after(): void
     {
-        $user = Zaposleni::factory()->create(['uloga' => 'apotekar', 'magacin_id' => null]);
+        $user = Zaposleni::factory()->create(['uloga' => 'apotekar']);
         $magacin = Magacin::factory()->create();
 
         $this->actingAs($user)->get(route('transakcijas.create', ['tip' => 'rashod']))
             ->assertOk()
             ->assertViewIs('transakcija.select-magacin');
 
+        $this->actingAs($user)->get(route('transakcijas.create', ['tip' => 'prodaja']))
+            ->assertOk()
+            ->assertViewIs('transakcija.select-magacin');
+
         $this->actingAs($user)->get(route('transakcijas.create', ['tip' => 'rashod', 'magacin_id' => $magacin->id]))
             ->assertOk()
             ->assertViewIs('transakcija.create');
-    }
-
-    #[Test]
-    public function prodaja_automatically_uses_employee_assigned_warehouse(): void
-    {
-        $magacin = Magacin::factory()->create();
-        $apotekar = Zaposleni::factory()->create(['uloga' => 'apotekar', 'magacin_id' => $magacin->id]);
-
-        $this->actingAs($apotekar)->get(route('transakcijas.create', ['tip' => 'prodaja']))
-            ->assertOk()
-            ->assertViewIs('transakcija.create')
-            ->assertViewHas('zakljucanMagacin', true);
     }
 
     #[Test]
@@ -79,16 +71,16 @@ final class TransakcijaControllerTest extends TestCase
         ]);
 
         $zahtev = Transakcija::firstOrFail();
-        $this->assertSame('zahtev', $zahtev->status);
+        $this->assertSame('na_cekanju', $zahtev->status);
         $this->assertDatabaseCount('magacin_robas', 0);
 
-        $this->actingAs($magacioner)->post(route('transakcijas.potvrdi', $zahtev))->assertForbidden();
+        $this->actingAs($magacioner)->post(route('transakcijas.odobri', $zahtev))->assertForbidden();
         $magistar = Zaposleni::factory()->create(['uloga' => 'magistar_farmacije']);
-        $this->actingAs($magistar)->post(route('transakcijas.potvrdi', $zahtev));
-        $this->assertSame('poruceno', $zahtev->fresh()->status);
+        $this->actingAs($magistar)->post(route('transakcijas.odobri', $zahtev));
+        $this->assertSame('odobreno', $zahtev->fresh()->status);
 
         $this->actingAs($magacioner)->post(route('transakcijas.prijem', $zahtev));
-        $this->assertSame('primljeno', $zahtev->fresh()->status);
+        $this->assertSame('zavrseno', $zahtev->fresh()->status);
         $this->assertDatabaseHas('magacin_robas', [
             'magacin_id' => $magacin->id,
             'roba_id' => $roba->id,
@@ -222,12 +214,12 @@ final class TransakcijaControllerTest extends TestCase
         ]);
 
         $porudzbina = Transakcija::firstOrFail();
-        $this->assertSame('poruceno', $porudzbina->status);
+        $this->assertSame('odobreno', $porudzbina->status);
         $this->assertDatabaseCount('magacin_robas', 0);
 
         $this->actingAs($magacioner)->post(route('transakcijas.prijem', $porudzbina));
 
-        $this->assertSame('primljeno', $porudzbina->fresh()->status);
+        $this->assertSame('zavrseno', $porudzbina->fresh()->status);
         $this->assertDatabaseHas('magacin_robas', [
             'magacin_id' => $magacin->id,
             'roba_id' => $roba->id,
@@ -295,6 +287,56 @@ final class TransakcijaControllerTest extends TestCase
             'tip' => 'prijem',
             'stavke' => [['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 100, 'kolicina' => 1]],
         ])->assertForbidden();
+    }
+
+    #[Test]
+    public function magistar_can_reject_order_and_apotekar_sees_odbijeno(): void
+    {
+        $apotekar = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+        $magistar = Zaposleni::factory()->create(['uloga' => 'magistar_farmacije']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
+
+        $this->actingAs($apotekar)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'porudzbina',
+            'stavke' => [['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 10, 'kolicina' => 5]],
+        ]);
+        $porudzbina = Transakcija::firstOrFail();
+
+        $this->actingAs($apotekar)->post(route('transakcijas.odbij', $porudzbina))->assertForbidden();
+        $this->actingAs($magistar)->post(route('transakcijas.odbij', $porudzbina));
+
+        $this->assertSame('odbijeno', $porudzbina->fresh()->status);
+        $this->actingAs($apotekar)->get(route('dashboard'))->assertOk()->assertSee('Odbijeno');
+    }
+
+    #[Test]
+    public function edit_can_add_more_items_to_existing_document(): void
+    {
+        $magacioner = Zaposleni::factory()->create(['uloga' => 'magacioner']);
+        $magacin = Magacin::factory()->create();
+        $prvi = Roba::factory()->create();
+        $drugi = Roba::factory()->create();
+
+        $this->actingAs($magacioner)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'prijem',
+            'stavke' => [['magacin_id' => $magacin->id, 'roba_id' => $prvi->id, 'cena' => 10, 'kolicina' => 3]],
+        ]);
+        $prijem = Transakcija::firstOrFail();
+
+        $this->actingAs($magacioner)->put(route('transakcijas.update', $prijem), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'stavke' => [
+                ['magacin_id' => $magacin->id, 'roba_id' => $prvi->id, 'cena' => 10, 'kolicina' => 3],
+                ['magacin_id' => $magacin->id, 'roba_id' => $drugi->id, 'cena' => 20, 'kolicina' => 7],
+            ],
+        ])->assertRedirect(route('transakcijas.show', $prijem));
+
+        $this->assertCount(2, $prijem->fresh()->stavkaTransakcijes);
+        $this->assertDatabaseHas('magacin_robas', ['roba_id' => $drugi->id, 'kolicina' => 7]);
+        $this->assertDatabaseHas('magacin_robas', ['roba_id' => $prvi->id, 'kolicina' => 3]);
     }
 
     #[Test]

@@ -6,18 +6,9 @@
     <div class="p-4 p-md-5 mb-4 rounded-4 text-white shadow-sm" style="background: linear-gradient(135deg, #0d5c56 0%, #0f766e 65%, #14b8a6 100%);">
         <span class="badge bg-white text-pharmacy mb-3 px-3 py-2 rounded-pill fw-semibold">
             <i class="bi bi-person-badge me-1"></i> {{ auth()->user()->puno_ime }} &middot; Apotekar
-            @if ($lokacija)
-                &middot; {{ $lokacija->naziv }}
-            @endif
         </span>
         <h1 class="h2 fw-bold mb-2">Šta želite da uradite?</h1>
-        <p class="opacity-75 mb-4">
-            @if ($lokacija)
-                Prodaja se automatski evidentira iz vaše lokacije: <strong>{{ $lokacija->naziv }}</strong>.
-            @else
-                Izaberite radnju ispod za početak.
-            @endif
-        </p>
+        <p class="opacity-75 mb-4">Izaberite radnju ispod za početak.</p>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('transakcijas.create', ['tip' => 'prodaja']) }}" class="btn btn-light text-pharmacy fw-semibold px-4">
                 <i class="bi bi-cart-check me-1"></i> Nova prodaja
@@ -26,7 +17,7 @@
                 <i class="bi bi-dash-circle me-1"></i> Novi rashod
             </a>
             <a href="{{ route('transakcijas.create', ['tip' => 'porudzbina']) }}" class="btn btn-outline-light fw-semibold px-4">
-                <i class="bi bi-bag-plus me-1"></i> Zahtev za porudžbinu
+                <i class="bi bi-bag-plus me-1"></i> Poruči robu
             </a>
             <a href="{{ route('robas.index') }}" class="btn btn-outline-light fw-semibold px-4">
                 <i class="bi bi-search me-1"></i> Provera leka i cene
@@ -75,20 +66,20 @@
         <div class="col-lg-6">
             <div class="card shadow-sm h-100">
                 <div class="card-header py-3 d-flex justify-content-between align-items-center">
-                    <h2 class="h6 fw-bold mb-0"><i class="bi bi-bag-plus text-warning me-2"></i>Moji aktivni zahtevi za porudžbinu</h2>
+                    <h2 class="h6 fw-bold mb-0"><i class="bi bi-bag-plus text-warning me-2"></i>Moje porudžbine (status odobrenja)</h2>
                     <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">{{ $mojiZahtevi->count() }}</span>
                 </div>
                 @if ($mojiZahtevi->isEmpty())
-                    <div class="card-body text-center text-muted py-5">Nemate aktivnih zahteva za porudžbinu.</div>
+                    <div class="card-body text-center text-muted py-5">Nemate aktivnih porudžbina.</div>
                 @else
                     <div class="list-group list-group-flush">
                         @foreach ($mojiZahtevi as $zahtev)
                             <a href="{{ route('transakcijas.show', $zahtev) }}" class="list-group-item list-group-item-action p-3 d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Zahtev #{{ $zahtev->id }}</div>
+                                    <div class="fw-semibold">Porudžbina #{{ $zahtev->id }}</div>
                                     <div class="small text-muted">{{ $zahtev->stavkaTransakcijes->first()?->magacin?->naziv }} &middot; {{ $zahtev->datum?->format('d.m.Y. H:i') }}</div>
                                 </div>
-                                <span class="badge {{ $zahtev->status === 'poruceno' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis' }} rounded-pill">
+                                <span class="badge {{ $zahtev->statusBadgeClass() }} rounded-pill">
                                     {{ $zahtev->statusLabel() }}
                                 </span>
                             </a>

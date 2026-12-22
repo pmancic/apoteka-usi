@@ -27,8 +27,10 @@ Route::middleware('auth')->group(function () {
 
         Route::resource('izvestajs', IzvestajController::class)->except(['edit', 'update', 'destroy']);
 
-        Route::post('transakcijas/{transakcija}/potvrdi', [TransakcijaController::class, 'potvrdiZahtev'])
-            ->name('transakcijas.potvrdi');
+        Route::post('transakcijas/{transakcija}/odobri', [TransakcijaController::class, 'odobri'])
+            ->name('transakcijas.odobri');
+        Route::post('transakcijas/{transakcija}/odbij', [TransakcijaController::class, 'odbij'])
+            ->name('transakcijas.odbij');
     });
     Route::resource('robas', RobaController::class)->only(['index', 'show']);
 

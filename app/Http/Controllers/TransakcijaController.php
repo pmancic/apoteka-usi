@@ -29,7 +29,7 @@ class TransakcijaController extends Controller
             $query->where('tip', $request->string('tip')->toString());
         }
 
-        if ($request->filled('status') && in_array($request->string('status')->toString(), ['zahtev', 'poruceno', 'primljeno', 'evidentirano'], true)) {
+        if ($request->filled('status') && in_array($request->string('status')->toString(), ['na_cekanju', 'odobreno', 'odbijeno', 'zavrseno'], true)) {
             $query->where('status', $request->string('status')->toString());
         }
 
@@ -64,10 +64,6 @@ class TransakcijaController extends Controller
 
         $magacinId = $request->integer('magacin_id');
 
-        if ($tip === 'prodaja' && $user->magacin_id) {
-            $magacinId = (int) $user->magacin_id;
-        }
-
         $magacin = $magacinId ? Magacin::find($magacinId) : null;
 
         if (! $magacin) {
@@ -86,7 +82,6 @@ class TransakcijaController extends Controller
         return view('transakcija.create', $this->pripremiPodatkeForme(
             $tip,
             $magacin,
-            $tip === 'prodaja' && $user->magacin_id !== null,
             $tip === 'porudzbina' && $user->isApotekar(),
         ));
     }
@@ -97,14 +92,11 @@ class TransakcijaController extends Controller
         $user = Auth::user();
         $tip = $validated['tip'];
 
-        $grupisaneStavke = $this->grupisiStavke(
-            $validated['stavke'],
-            ($tip === 'prodaja' && $user->magacin_id) ? (int) $user->magacin_id : null,
-        );
+        $grupisaneStavke = $this->grupisiStavke($validated['stavke']);
 
         $status = match ($tip) {
-            'porudzbina' => $user->isApotekar() ? 'zahtev' : 'poruceno',
-            default => 'evidentirano',
+            'porudzbina' => $user->isApotekar() ? 'na_cekanju' : 'odobreno',
+            default => 'zavrseno',
         };
 
         $transakcija = DB::transaction(function () use ($validated, $user, $tip, $status, $grupisaneStavke) {
@@ -140,28 +132,32 @@ class TransakcijaController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user->mozeTipTransakcije($transakcija->tip)) {
-            abort(403, 'Nemate dozvolu za izmenu ove transakcije.');
-        }
-
-        if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'primljeno') {
-            return redirect()->route('transakcijas.show', $transakcija)
-                ->with('error', 'Primljena porudžbina ne može biti izmenjena.');
+        if (! $transakcija->mozeIzmeniti($user)) {
+            abort(403, 'Ova transakcija ne može biti izmenjena.');
         }
 
         $transakcija->load('stavkaTransakcijes');
         $magacin = $transakcija->stavkaTransakcijes->first()?->magacin
-            ?? ($user->magacin ?? Magacin::orderBy('naziv')->first());
+            ?? Magacin::orderBy('naziv')->first();
 
         $podaci = $this->pripremiPodatkeForme(
             $transakcija->tip,
             $magacin,
-            $transakcija->tip === 'prodaja' && $user->magacin_id !== null,
             $transakcija->tip === 'porudzbina' && $user->isApotekar(),
             $transakcija->stavkaTransakcijes->pluck('roba_id')->all(),
         );
 
         $podaci['transakcija'] = $transakcija;
+        $podaci['magacini'] = Magacin::query()->orderBy('naziv')->get();
+        $podaci['robas'] = Roba::query()->orderBy('naziv')->get();
+        $podaci['robasData'] = $podaci['robas']->mapWithKeys(fn (Roba $r) => [
+            $r->id => [
+                'id' => $r->id,
+                'sifra' => $r->sifra,
+                'naziv' => $r->naziv,
+                'cena' => (float) $r->cena,
+            ],
+        ]);
         $podaci['postojeceStavke'] = $transakcija->stavkaTransakcijes->map(fn (StavkaTransakcije $s) => [
             'magacin_id' => $s->magacin_id,
             'roba_id' => $s->roba_id,
@@ -174,18 +170,9 @@ class TransakcijaController extends Controller
 
     public function update(TransakcijaUpdateRequest $request, Transakcija $transakcija): RedirectResponse
     {
-        if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'primljeno') {
-            return redirect()->route('transakcijas.show', $transakcija)
-                ->with('error', 'Primljena porudžbina ne može biti izmenjena.');
-        }
-
         $validated = $request->validated();
-        $user = Auth::user();
 
-        $grupisaneStavke = $this->grupisiStavke(
-            $validated['stavke'],
-            ($transakcija->tip === 'prodaja' && $user->magacin_id) ? (int) $user->magacin_id : null,
-        );
+        $grupisaneStavke = $this->grupisiStavke($validated['stavke']);
 
         DB::transaction(function () use ($transakcija, $validated, $grupisaneStavke) {
             $transakcija->load('stavkaTransakcijes');
@@ -209,13 +196,8 @@ class TransakcijaController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user->mozeTipTransakcije($transakcija->tip)) {
-            abort(403, 'Nemate dozvolu za brisanje ove transakcije.');
-        }
-
-        if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'primljeno') {
-            return redirect()->route('transakcijas.show', $transakcija)
-                ->with('error', 'Primljena porudžbina ne može biti obrisana.');
+        if (! $transakcija->mozeObrisati($user)) {
+            abort(403, 'Ova transakcija ne može biti obrisana.');
         }
 
         DB::transaction(function () use ($transakcija) {
@@ -229,24 +211,37 @@ class TransakcijaController extends Controller
             ->with('success', "Transakcija #{$transakcija->id} je obrisana i stanje zaliha je vraćeno.");
     }
 
-    public function potvrdiZahtev(Transakcija $transakcija): RedirectResponse
+    public function odobri(Transakcija $transakcija): RedirectResponse
     {
-        if ($transakcija->tip !== 'porudzbina' || $transakcija->status !== 'zahtev') {
+        if ($transakcija->tip !== 'porudzbina' || $transakcija->status !== 'na_cekanju') {
             return redirect()->route('transakcijas.show', $transakcija)
-                ->with('error', 'Samo zahtev za porudžbinu može biti potvrđen.');
+                ->with('error', 'Samo porudžbina na čekanju može biti odobrena.');
         }
 
-        $transakcija->update(['status' => 'poruceno']);
+        $transakcija->update(['status' => 'odobreno']);
 
         return redirect()->route('transakcijas.show', $transakcija)
-            ->with('success', "Zahtev #{$transakcija->id} je potvrđen i prebačen u status \"Poručeno\".");
+            ->with('success', "Porudžbina #{$transakcija->id} je odobrena i čeka prijem u magacin.");
+    }
+
+    public function odbij(Transakcija $transakcija): RedirectResponse
+    {
+        if ($transakcija->tip !== 'porudzbina' || $transakcija->status !== 'na_cekanju') {
+            return redirect()->route('transakcijas.show', $transakcija)
+                ->with('error', 'Samo porudžbina na čekanju može biti odbijena.');
+        }
+
+        $transakcija->update(['status' => 'odbijeno']);
+
+        return redirect()->route('transakcijas.show', $transakcija)
+            ->with('success', "Porudžbina #{$transakcija->id} je odbijena. Apotekar će videti status \"Odbijeno\".");
     }
 
     public function primiPorudzbinu(Request $request, Transakcija $transakcija): RedirectResponse
     {
-        if ($transakcija->tip !== 'porudzbina' || $transakcija->status !== 'poruceno') {
+        if ($transakcija->tip !== 'porudzbina' || $transakcija->status !== 'odobreno') {
             return redirect()->route('transakcijas.show', $transakcija)
-                ->with('error', 'Samo potvrđena porudžbina može biti primljena u magacin.');
+                ->with('error', 'Samo odobrena porudžbina može biti primljena u magacin.');
         }
 
         $prijem = DB::transaction(function () use ($transakcija) {
@@ -256,7 +251,7 @@ class TransakcijaController extends Controller
                 'zaposleni_id' => Auth::id(),
                 'datum' => now(),
                 'tip' => 'prijem',
-                'status' => 'evidentirano',
+                'status' => 'zavrseno',
                 'razlog' => 'Prijem na osnovu porudžbine #'.$transakcija->id,
             ]);
 
@@ -268,7 +263,7 @@ class TransakcijaController extends Controller
             ])->all();
 
             $this->primeniStavke($prijem, $stavke);
-            $transakcija->update(['status' => 'primljeno']);
+            $transakcija->update(['status' => 'zavrseno']);
 
             return $prijem;
         });
@@ -283,7 +278,7 @@ class TransakcijaController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function pripremiPodatkeForme(string $tip, Magacin $magacin, bool $zakljucanMagacin, bool $isZahtev, array $dodatneRobaIds = []): array
+    private function pripremiPodatkeForme(string $tip, Magacin $magacin, bool $isZahtev, array $dodatneRobaIds = []): array
     {
         $zaliheZaMagacin = MagacinRoba::query()
             ->where('magacin_id', $magacin->id)
@@ -317,7 +312,6 @@ class TransakcijaController extends Controller
             'magacin' => $magacin,
             'robas' => $robas,
             'robasData' => $robasData,
-            'zakljucanMagacin' => $zakljucanMagacin,
             'isZahtev' => $isZahtev,
         ];
     }
@@ -326,12 +320,12 @@ class TransakcijaController extends Controller
      * @param  array<int, array<string, mixed>>  $stavke
      * @return array<int, array{magacin_id: int, roba_id: int, cena: float, kolicina: int}>
      */
-    private function grupisiStavke(array $stavke, ?int $forcedMagacinId = null): array
+    private function grupisiStavke(array $stavke): array
     {
         $grupisane = [];
 
         foreach ($stavke as $stavka) {
-            $magacinId = $forcedMagacinId ?? (int) $stavka['magacin_id'];
+            $magacinId = (int) $stavka['magacin_id'];
             $key = $magacinId.'-'.$stavka['roba_id'];
 
             if (isset($grupisane[$key])) {

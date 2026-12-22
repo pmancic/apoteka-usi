@@ -20,7 +20,7 @@ class TransakcijaUpdateRequest extends FormRequest
             return false;
         }
 
-        return $user->mozeTipTransakcije($transakcija->tip);
+        return $transakcija->mozeIzmeniti($user);
     }
 
     /**

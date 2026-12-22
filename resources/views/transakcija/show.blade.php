@@ -27,21 +27,27 @@
                 <i class="bi {{ $tipBadge['icon'] }} me-1"></i>{{ $tipBadge['label'] }}
             </span>
             @if ($transakcija->tip === 'porudzbina')
-                <span class="badge {{ $transakcija->status === 'primljeno' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} rounded-pill px-3 py-2">
+                <span class="badge {{ $transakcija->statusBadgeClass() }} rounded-pill px-3 py-2">
                     {{ $transakcija->statusLabel() }}
                 </span>
             @endif
         </div>
         <div class="d-flex flex-wrap gap-2 no-print">
-            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'zahtev' && auth()->user()->isMagistar())
-                <form action="{{ route('transakcijas.potvrdi', $transakcija) }}" method="POST" class="m-0">
+            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'na_cekanju' && auth()->user()->isMagistar())
+                <form action="{{ route('transakcijas.odobri', $transakcija) }}" method="POST" class="m-0">
                     @csrf
-                    <button type="submit" class="btn btn-warning text-dark">
-                        <i class="bi bi-check2-circle me-1"></i> Potvrdi zahtev
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check2-circle me-1"></i> Odobri
+                    </button>
+                </form>
+                <form action="{{ route('transakcijas.odbij', $transakcija) }}" method="POST" class="m-0" onsubmit="return confirm('Odbiti ovu porudžbinu?');">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-x-circle me-1"></i> Odbij
                     </button>
                 </form>
             @endif
-            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'poruceno' && auth()->user()->isMagacioner())
+            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'odobreno' && auth()->user()->isMagacioner())
                 <form action="{{ route('transakcijas.prijem', $transakcija) }}" method="POST" class="m-0">
                     @csrf
                     <button type="submit" class="btn btn-success">
@@ -52,10 +58,12 @@
             <button type="button" onclick="window.print()" class="btn btn-outline-primary">
                 <i class="bi bi-printer me-1"></i> Štampaj
             </button>
-            @if (auth()->user()->mozeTipTransakcije($transakcija->tip) && ! ($transakcija->tip === 'porudzbina' && $transakcija->status === 'primljeno'))
+            @if ($transakcija->mozeIzmeniti(auth()->user()))
                 <a href="{{ route('transakcijas.edit', $transakcija) }}" class="btn btn-outline-primary">
-                    <i class="bi bi-pencil me-1"></i> Izmeni
+                    <i class="bi bi-pencil me-1"></i> Izmeni / dodaj stavke
                 </a>
+            @endif
+            @if ($transakcija->mozeObrisati(auth()->user()))
                 <form action="{{ route('transakcijas.destroy', $transakcija) }}" method="POST" class="m-0" onsubmit="return confirm('Brisanjem se vraća stanje zaliha. Obrisati transakciju?');">
                     @csrf
                     @method('DELETE')

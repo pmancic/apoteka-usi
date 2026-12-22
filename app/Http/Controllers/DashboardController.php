@@ -20,7 +20,7 @@ class DashboardController extends Controller
             $porudzbineZaPrijem = Transakcija::query()
                 ->with(['zaposleni', 'stavkaTransakcijes.magacin'])
                 ->where('tip', 'porudzbina')
-                ->where('status', 'poruceno')
+                ->where('status', 'odobreno')
                 ->latest('datum')
                 ->get();
 
@@ -47,12 +47,11 @@ class DashboardController extends Controller
                 ->with('stavkaTransakcijes.magacin')
                 ->where('zaposleni_id', $user->id)
                 ->where('tip', 'porudzbina')
-                ->whereIn('status', ['zahtev', 'poruceno'])
+                ->whereIn('status', ['na_cekanju', 'odobreno', 'odbijeno'])
                 ->latest('datum')
                 ->get();
 
             return view('dashboards.apotekar', [
-                'lokacija' => $user->magacin,
                 'mojeTransakcije' => $mojeTransakcije,
                 'mojiZahtevi' => $mojiZahtevi,
             ]);
@@ -63,7 +62,7 @@ class DashboardController extends Controller
         $zahteviZaPotvrdu = Transakcija::query()
             ->with(['zaposleni', 'stavkaTransakcijes.magacin'])
             ->where('tip', 'porudzbina')
-            ->where('status', 'zahtev')
+            ->where('status', 'na_cekanju')
             ->latest('datum')
             ->get();
 
@@ -71,11 +70,11 @@ class DashboardController extends Controller
         $ukupnoMagacina = Magacin::count();
         $aktivniZahtevi = Transakcija::query()
             ->where('tip', 'porudzbina')
-            ->where('status', 'zahtev')
+            ->where('status', 'na_cekanju')
             ->count();
         $aktivnePorudzbine = Transakcija::query()
             ->where('tip', 'porudzbina')
-            ->where('status', 'poruceno')
+            ->where('status', 'odobreno')
             ->count();
 
         $prodajaMesec = (float) StavkaTransakcije::query()

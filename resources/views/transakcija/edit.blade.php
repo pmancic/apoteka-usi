@@ -42,7 +42,16 @@
             </div>
             <div class="card-body p-4">
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-5">
+                    <div class="col-md-3">
+                        <label for="pickerMagacin" class="form-label fw-semibold small mb-1">Magacin</label>
+                        <select class="form-select" id="pickerMagacin">
+                            @foreach ($magacini as $m)
+                                <option value="{{ $m->id }}" @selected($m->id === $magacin->id)>{{ $m->naziv }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
                         <label for="pickerRoba" class="form-label fw-semibold small mb-1">Lek / Artikal</label>
                         <select class="form-select" id="pickerRoba">
                             <option value="">— Izaberite artikal —</option>
@@ -52,17 +61,17 @@
                         </select>
                     </div>
 
-                    <div class="col-sm-4 col-md-2">
+                    <div class="col-sm-4 col-md-1">
                         <label for="pickerCena" class="form-label fw-semibold small mb-1">Cena (RSD)</label>
                         <input type="number" step="0.01" min="0" class="form-control" id="pickerCena" value="0.00">
                     </div>
 
-                    <div class="col-sm-4 col-md-2">
+                    <div class="col-sm-4 col-md-1">
                         <label for="pickerKolicina" class="form-label fw-semibold small mb-1">Količina</label>
                         <input type="number" step="1" min="1" class="form-control" id="pickerKolicina" value="1">
                     </div>
 
-                    <div class="col-sm-4 col-md-3">
+                    <div class="col-sm-4 col-md-4">
                         <button type="button" class="btn btn-pharmacy w-100" id="addStavkaBtn">
                             <i class="bi bi-plus-lg me-1"></i> Dodaj stavku
                         </button>
@@ -82,9 +91,9 @@
                     <thead class="table-light">
                         <tr>
                             <th class="ps-4">Šifra</th>
-                            <th>Artikal</th>
+                            <th>Artikal / Magacin</th>
                             <th class="text-end">Jed. cena</th>
-                            <th class="text-end">Količina</th>
+                            <th class="text-end" style="width: 130px;">Količina</th>
                             <th class="text-end">Iznos</th>
                             <th class="pe-4 text-end"></th>
                         </tr>
@@ -148,6 +157,8 @@
     <script>
         const defaultMagacinId = {{ (int) $magacin->id }};
         const robasData = @json($robasData);
+        const magaciniData = @json($magacini->pluck('naziv', 'id'));
+        const pickerMagacin = document.getElementById('pickerMagacin');
         const pocetneStavke = @json(old('stavke', $postojeceStavke));
 
         const pickerRoba = document.getElementById('pickerRoba');
@@ -201,13 +212,23 @@
                         <td class="ps-4 font-monospace small">${r ? r.sifra : '—'}</td>
                         <td class="fw-semibold">
                             ${r ? r.naziv : 'Artikal #' + s.roba_id}
+                            <div class="small text-muted fw-normal">${magaciniData[String(s.magacin_id)] || ''}</div>
                             <input type="hidden" name="stavke[${idx}][magacin_id]" value="${s.magacin_id}">
                             <input type="hidden" name="stavke[${idx}][roba_id]" value="${s.roba_id}">
                             <input type="hidden" name="stavke[${idx}][cena]" value="${s.cena}">
-                            <input type="hidden" name="stavke[${idx}][kolicina]" value="${s.kolicina}">
                         </td>
                         <td class="text-end text-nowrap">${formatRsd(s.cena)}</td>
-                        <td class="text-end fw-semibold">${s.kolicina}</td>
+                        <td class="text-end">
+                            <input
+                                type="number"
+                                step="1"
+                                min="1"
+                                name="stavke[${idx}][kolicina]"
+                                value="${s.kolicina}"
+                                data-index="${idx}"
+                                class="form-control form-control-sm text-end qty-inline-input"
+                            >
+                        </td>
                         <td class="text-end text-nowrap fw-semibold">${formatRsd(iznos)}</td>
                         <td class="pe-4 text-end">
                             <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 remove-btn" data-index="${idx}">
@@ -219,6 +240,19 @@
             }).join('');
 
             grandTotalEl.textContent = formatRsd(total);
+
+            stavkeBody.querySelectorAll('.qty-inline-input').forEach(input => {
+                input.addEventListener('change', () => {
+                    const idx = Number(input.dataset.index);
+                    const novaKol = parseInt(input.value, 10);
+                    if (Number.isNaN(novaKol) || novaKol < 1) {
+                        input.value = stavke[idx].kolicina;
+                        return;
+                    }
+                    stavke[idx].kolicina = novaKol;
+                    renderStavke();
+                });
+            });
 
             stavkeBody.querySelectorAll('.remove-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -251,12 +285,13 @@
                 return;
             }
 
-            const existingIdx = stavke.findIndex(s => s.roba_id === robaId && s.magacin_id === defaultMagacinId);
+            const magacinId = Number(pickerMagacin.value) || defaultMagacinId;
+            const existingIdx = stavke.findIndex(s => s.roba_id === robaId && s.magacin_id === magacinId);
             if (existingIdx >= 0) {
                 stavke[existingIdx].kolicina += kolicina;
                 stavke[existingIdx].cena = cena;
             } else {
-                stavke.push({ magacin_id: defaultMagacinId, roba_id: robaId, cena, kolicina });
+                stavke.push({ magacin_id: magacinId, roba_id: robaId, cena, kolicina });
             }
 
             pickerKolicina.value = 1;

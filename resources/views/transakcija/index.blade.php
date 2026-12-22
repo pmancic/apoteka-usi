@@ -44,10 +44,10 @@
                     <label for="status" class="form-label small fw-semibold mb-1">Status</label>
                     <select class="form-select form-select-sm" id="status" name="status">
                         <option value="">Svi statusi</option>
-                        <option value="zahtev" @selected($filterStatus === 'zahtev')>Zahtev (čeka potvrdu)</option>
-                        <option value="poruceno" @selected($filterStatus === 'poruceno')>Poručeno (čeka prijem)</option>
-                        <option value="primljeno" @selected($filterStatus === 'primljeno')>Primljeno</option>
-                        <option value="evidentirano" @selected($filterStatus === 'evidentirano')>Evidentirano</option>
+                        <option value="na_cekanju" @selected($filterStatus === 'na_cekanju')>Na čekanju</option>
+                        <option value="odobreno" @selected($filterStatus === 'odobreno')>Odobreno (čeka prijem)</option>
+                        <option value="odbijeno" @selected($filterStatus === 'odbijeno')>Odbijeno</option>
+                        <option value="zavrseno" @selected($filterStatus === 'zavrseno')>Završeno</option>
                     </select>
                 </div>
                 <div class="col-sm-6 col-md-2">
@@ -114,7 +114,7 @@
                                         <i class="bi {{ $tipBadge['icon'] }} me-1"></i>{{ $tipBadge['label'] }}
                                     </span>
                                     @if ($transakcija->tip === 'porudzbina')
-                                        <div class="small text-muted mt-1">{{ $transakcija->statusLabel() }}</div>
+                                        <div class="small mt-1"><span class="badge {{ $transakcija->statusBadgeClass() }}">{{ $transakcija->statusLabel() }}</span></div>
                                     @endif
                                 </td>
                                 <td>{{ $transakcija->zaposleni?->puno_ime ?? 'ID: ' . $transakcija->zaposleni_id }}</td>
@@ -126,6 +126,11 @@
                                     {{ $transakcija->razlog ? \Illuminate\Support\Str::limit($transakcija->razlog, 35) : '—' }}
                                 </td>
                                 <td class="text-end pe-4 text-nowrap">
+                                    @if ($transakcija->mozeIzmeniti(auth()->user()))
+                                        <a href="{{ route('transakcijas.edit', $transakcija) }}" class="btn btn-outline-primary btn-sm" title="Izmeni / dodaj stavke">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    @endif
                                     <a href="{{ route('transakcijas.show', $transakcija) }}" class="btn btn-outline-secondary btn-sm">
                                         <i class="bi bi-eye me-1"></i> Detalji
                                     </a>
