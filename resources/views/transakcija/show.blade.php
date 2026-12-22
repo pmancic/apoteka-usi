@@ -33,7 +33,7 @@
             @endif
         </div>
         <div class="d-flex flex-wrap gap-2 no-print">
-            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'zahtev' && auth()->user()->hasRole('magacioner', 'magistar_farmacije'))
+            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'zahtev' && auth()->user()->isMagistar())
                 <form action="{{ route('transakcijas.potvrdi', $transakcija) }}" method="POST" class="m-0">
                     @csrf
                     <button type="submit" class="btn btn-warning text-dark">
@@ -41,7 +41,7 @@
                     </button>
                 </form>
             @endif
-            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'poruceno' && auth()->user()->hasRole('magacioner', 'magistar_farmacije'))
+            @if ($transakcija->tip === 'porudzbina' && $transakcija->status === 'poruceno' && auth()->user()->isMagacioner())
                 <form action="{{ route('transakcijas.prijem', $transakcija) }}" method="POST" class="m-0">
                     @csrf
                     <button type="submit" class="btn btn-success">
@@ -52,6 +52,18 @@
             <button type="button" onclick="window.print()" class="btn btn-outline-primary">
                 <i class="bi bi-printer me-1"></i> Štampaj
             </button>
+            @if (auth()->user()->mozeTipTransakcije($transakcija->tip) && ! ($transakcija->tip === 'porudzbina' && $transakcija->status === 'primljeno'))
+                <a href="{{ route('transakcijas.edit', $transakcija) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil me-1"></i> Izmeni
+                </a>
+                <form action="{{ route('transakcijas.destroy', $transakcija) }}" method="POST" class="m-0" onsubmit="return confirm('Brisanjem se vraća stanje zaliha. Obrisati transakciju?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-trash me-1"></i> Obriši
+                    </button>
+                </form>
+            @endif
             @if (auth()->user()->mozeTipTransakcije($transakcija->tip))
                 <a href="{{ route('transakcijas.create', ['tip' => $transakcija->tip]) }}" class="btn btn-pharmacy">
                     <i class="bi bi-plus-lg me-1"></i> Novi {{ mb_strtolower($tipBadge['label']) }}

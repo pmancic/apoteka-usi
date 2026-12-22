@@ -51,6 +51,37 @@ final class RobaControllerTest extends TestCase
     }
 
     #[Test]
+    public function magistar_can_update_and_delete_roba(): void
+    {
+        $magistar = Zaposleni::factory()->create(['uloga' => 'magistar_farmacije']);
+        $roba = Roba::factory()->create();
+
+        $this->actingAs($magistar)->get(route('robas.edit', $roba))->assertOk();
+
+        $this->actingAs($magistar)->put(route('robas.update', $roba), [
+            'sifra' => $roba->sifra,
+            'naziv' => 'Izmenjen naziv',
+            'cena' => 123.45,
+        ])->assertRedirect(route('robas.show', $roba));
+
+        $this->assertSame('Izmenjen naziv', $roba->fresh()->naziv);
+
+        $this->actingAs($magistar)->delete(route('robas.destroy', $roba))
+            ->assertRedirect(route('robas.index'));
+        $this->assertModelMissing($roba);
+    }
+
+    #[Test]
+    public function apotekar_cannot_edit_or_delete_roba(): void
+    {
+        $apotekar = Zaposleni::factory()->create(['uloga' => 'apotekar']);
+        $roba = Roba::factory()->create();
+
+        $this->actingAs($apotekar)->get(route('robas.edit', $roba))->assertForbidden();
+        $this->actingAs($apotekar)->delete(route('robas.destroy', $roba))->assertForbidden();
+    }
+
+    #[Test]
     public function show_displays_view(): void
     {
         $user = Zaposleni::factory()->create(['uloga' => 'apotekar']);

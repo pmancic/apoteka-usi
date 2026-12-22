@@ -17,13 +17,6 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         if ($user->isMagacioner()) {
-            $zahteviZaPotvrdu = Transakcija::query()
-                ->with(['zaposleni', 'stavkaTransakcijes.magacin'])
-                ->where('tip', 'porudzbina')
-                ->where('status', 'zahtev')
-                ->latest('datum')
-                ->get();
-
             $porudzbineZaPrijem = Transakcija::query()
                 ->with(['zaposleni', 'stavkaTransakcijes.magacin'])
                 ->where('tip', 'porudzbina')
@@ -37,7 +30,6 @@ class DashboardController extends Controller
                 ->get();
 
             return view('dashboards.magacioner', [
-                'zahteviZaPotvrdu' => $zahteviZaPotvrdu,
                 'porudzbineZaPrijem' => $porudzbineZaPrijem,
                 'magacini' => $magacini,
             ]);
@@ -67,6 +59,13 @@ class DashboardController extends Controller
         }
 
         $pocetakMeseca = now()->startOfMonth();
+
+        $zahteviZaPotvrdu = Transakcija::query()
+            ->with(['zaposleni', 'stavkaTransakcijes.magacin'])
+            ->where('tip', 'porudzbina')
+            ->where('status', 'zahtev')
+            ->latest('datum')
+            ->get();
 
         $ukupnoArtikala = Roba::count();
         $ukupnoMagacina = Magacin::count();
@@ -120,6 +119,7 @@ class DashboardController extends Controller
             'ukupnoArtikala' => $ukupnoArtikala,
             'ukupnoMagacina' => $ukupnoMagacina,
             'aktivniZahtevi' => $aktivniZahtevi,
+            'zahteviZaPotvrdu' => $zahteviZaPotvrdu,
             'aktivnePorudzbine' => $aktivnePorudzbine,
             'prodajaMesec' => $prodajaMesec,
             'rashodMesec' => $rashodMesec,

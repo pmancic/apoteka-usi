@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RobaStoreRequest;
+use App\Http\Requests\RobaUpdateRequest;
 use App\Models\Roba;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,5 +67,38 @@ class RobaController extends Controller
         return view('roba.show', [
             'roba' => $roba,
         ]);
+    }
+
+    public function edit(Roba $roba): View
+    {
+        return view('roba.edit', [
+            'roba' => $roba,
+        ]);
+    }
+
+    public function update(RobaUpdateRequest $request, Roba $roba): RedirectResponse
+    {
+        $data = $request->validated();
+        $data['min_kolicina'] = $data['min_kolicina'] ?? 10;
+
+        $roba->update($data);
+
+        return redirect()->route('robas.show', $roba)
+            ->with('success', "Artikal \"{$roba->naziv}\" je uspešno izmenjen.");
+    }
+
+    public function destroy(Roba $roba): RedirectResponse
+    {
+        if ($roba->stavkaTransakcijes()->exists()) {
+            return redirect()->route('robas.show', $roba)
+                ->with('error', "Artikal \"{$roba->naziv}\" ne može biti obrisan jer učestvuje u postojećim transakcijama.");
+        }
+
+        $roba->magacinRobas()->delete();
+        $naziv = $roba->naziv;
+        $roba->delete();
+
+        return redirect()->route('robas.index')
+            ->with('success', "Artikal \"{$naziv}\" je uspešno obrisan.");
     }
 }

@@ -15,9 +15,23 @@
             <h1 class="h3 fw-bold mb-1">{{ $roba->naziv }}</h1>
             <span class="badge bg-light text-dark border font-monospace">Šifra: {{ $roba->sifra }}</span>
         </div>
-        <a href="{{ route('robas.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Nazad na listu
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            @if (auth()->user()->isMagistar())
+                <a href="{{ route('robas.edit', $roba) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil me-1"></i> Izmeni
+                </a>
+                <form action="{{ route('robas.destroy', $roba) }}" method="POST" class="m-0" onsubmit="return confirm('Da li ste sigurni da želite da obrišete ovaj artikal?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-trash me-1"></i> Obriši
+                    </button>
+                </form>
+            @endif
+            <a href="{{ route('robas.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Nazad na listu
+            </a>
+        </div>
     </div>
 
     <div class="row g-4">

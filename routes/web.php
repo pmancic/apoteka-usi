@@ -21,16 +21,21 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:magistar_farmacije')->group(function () {
         Route::get('robas/create', [RobaController::class, 'create'])->name('robas.create');
         Route::post('robas', [RobaController::class, 'store'])->name('robas.store');
+        Route::get('robas/{roba}/edit', [RobaController::class, 'edit'])->name('robas.edit');
+        Route::put('robas/{roba}', [RobaController::class, 'update'])->name('robas.update');
+        Route::delete('robas/{roba}', [RobaController::class, 'destroy'])->name('robas.destroy');
+
         Route::resource('izvestajs', IzvestajController::class)->except(['edit', 'update', 'destroy']);
+
+        Route::post('transakcijas/{transakcija}/potvrdi', [TransakcijaController::class, 'potvrdiZahtev'])
+            ->name('transakcijas.potvrdi');
     });
     Route::resource('robas', RobaController::class)->only(['index', 'show']);
 
-    Route::middleware('role:magacioner,magistar_farmacije')->group(function () {
-        Route::post('transakcijas/{transakcija}/potvrdi', [TransakcijaController::class, 'potvrdiZahtev'])
-            ->name('transakcijas.potvrdi');
+    Route::middleware('role:magacioner')->group(function () {
         Route::post('transakcijas/{transakcija}/prijem', [TransakcijaController::class, 'primiPorudzbinu'])
             ->name('transakcijas.prijem');
     });
 
-    Route::resource('transakcijas', TransakcijaController::class)->except(['edit', 'update', 'destroy']);
+    Route::resource('transakcijas', TransakcijaController::class);
 });

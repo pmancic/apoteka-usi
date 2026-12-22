@@ -97,6 +97,34 @@
         </div>
     </div>
 
+    <div class="card shadow-sm mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h2 class="h6 fw-bold mb-0"><i class="bi bi-hourglass-split text-warning me-2"></i>Zahtevi za porudžbinu koji čekaju vašu potvrdu</h2>
+            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">{{ $zahteviZaPotvrdu->count() }}</span>
+        </div>
+        @if ($zahteviZaPotvrdu->isEmpty())
+            <div class="card-body text-center text-muted py-4">Nema zahteva na čekanju.</div>
+        @else
+            <div class="list-group list-group-flush">
+                @foreach ($zahteviZaPotvrdu as $zahtev)
+                    <div class="list-group-item p-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                        <div>
+                            <div class="fw-semibold">Zahtev #{{ $zahtev->id }} <span class="text-muted fw-normal small">&middot; {{ $zahtev->stavkaTransakcijes->first()?->magacin?->naziv }}</span></div>
+                            <div class="small text-muted">{{ $zahtev->zaposleni?->puno_ime }} &middot; {{ $zahtev->datum?->format('d.m.Y. H:i') }} &middot; {{ $zahtev->stavkaTransakcijes->count() }} stavki</div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ route('transakcijas.show', $zahtev) }}" class="btn btn-outline-secondary btn-sm">Detalji</a>
+                            <form action="{{ route('transakcijas.potvrdi', $zahtev) }}" method="POST" class="m-0">
+                                @csrf
+                                <button type="submit" class="btn btn-warning text-dark btn-sm">Potvrdi</button>
+                            </form>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+
     <div class="row g-4 mb-4">
         <div class="col-lg-6">
             <div class="card shadow-sm h-100">

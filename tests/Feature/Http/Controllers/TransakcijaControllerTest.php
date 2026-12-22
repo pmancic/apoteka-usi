@@ -82,7 +82,9 @@ final class TransakcijaControllerTest extends TestCase
         $this->assertSame('zahtev', $zahtev->status);
         $this->assertDatabaseCount('magacin_robas', 0);
 
-        $this->actingAs($magacioner)->post(route('transakcijas.potvrdi', $zahtev));
+        $this->actingAs($magacioner)->post(route('transakcijas.potvrdi', $zahtev))->assertForbidden();
+        $magistar = Zaposleni::factory()->create(['uloga' => 'magistar_farmacije']);
+        $this->actingAs($magistar)->post(route('transakcijas.potvrdi', $zahtev));
         $this->assertSame('poruceno', $zahtev->fresh()->status);
 
         $this->actingAs($magacioner)->post(route('transakcijas.prijem', $zahtev));
@@ -249,6 +251,50 @@ final class TransakcijaControllerTest extends TestCase
         ]);
 
         $response->assertForbidden();
+    }
+
+    #[Test]
+    public function prijem_can_be_edited_and_deleted_with_stock_adjustment(): void
+    {
+        $magacioner = Zaposleni::factory()->create(['uloga' => 'magacioner']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
+
+        $this->actingAs($magacioner)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'prijem',
+            'stavke' => [['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 100, 'kolicina' => 10]],
+        ]);
+        $prijem = Transakcija::firstOrFail();
+
+        $this->actingAs($magacioner)->get(route('transakcijas.edit', $prijem))->assertOk();
+
+        $this->actingAs($magacioner)->put(route('transakcijas.update', $prijem), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'stavke' => [['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 100, 'kolicina' => 4]],
+        ])->assertRedirect(route('transakcijas.show', $prijem));
+
+        $this->assertDatabaseHas('magacin_robas', ['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'kolicina' => 4]);
+
+        $this->actingAs($magacioner)->delete(route('transakcijas.destroy', $prijem))
+            ->assertRedirect(route('transakcijas.index'));
+
+        $this->assertDatabaseCount('transakcijas', 0);
+        $this->assertDatabaseHas('magacin_robas', ['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'kolicina' => 0]);
+    }
+
+    #[Test]
+    public function magistar_cannot_create_prijem_and_magacioner_cannot_confirm(): void
+    {
+        $magistar = Zaposleni::factory()->create(['uloga' => 'magistar_farmacije']);
+        $magacin = Magacin::factory()->create();
+        $roba = Roba::factory()->create();
+
+        $this->actingAs($magistar)->post(route('transakcijas.store'), [
+            'datum' => now()->format('Y-m-d\TH:i'),
+            'tip' => 'prijem',
+            'stavke' => [['magacin_id' => $magacin->id, 'roba_id' => $roba->id, 'cena' => 100, 'kolicina' => 1]],
+        ])->assertForbidden();
     }
 
     #[Test]

@@ -99,7 +99,12 @@
                                 <td class="text-end">
                                     <span class="badge {{ $stanjeBadge }} rounded-pill px-3">{{ $ukupno }} kom</span>
                                 </td>
-                                <td class="text-end pe-4">
+                                <td class="text-end pe-4 text-nowrap">
+                                    @if (auth()->user()->isMagistar())
+                                        <a href="{{ route('robas.edit', $roba) }}" class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    @endif
                                     <a href="{{ route('robas.show', $roba) }}" class="btn btn-outline-secondary btn-sm">
                                         <i class="bi bi-eye me-1"></i> Detalji
                                     </a>

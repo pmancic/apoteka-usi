@@ -107,7 +107,7 @@ class Zaposleni extends Authenticatable
         return match ($this->uloga) {
             'magacioner' => ['prijem'],
             'apotekar' => ['prodaja', 'rashod', 'porudzbina'],
-            'magistar_farmacije' => ['porudzbina', 'prijem', 'prodaja', 'rashod'],
+            'magistar_farmacije' => ['porudzbina', 'prodaja', 'rashod'],
             default => [],
         };
     }
