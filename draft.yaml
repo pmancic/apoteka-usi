@@ -1,5 +1,100 @@
 models:
-  # ...
+  Zaposleni:
+    ime: string:100
+    prezime: string:100
+    username: string:100 unique
+    password: string
+    uloga: enum:magacioner,apotekar,magistar_farmacije
+    relationships:
+      hasMany: Transakcija, Izvestaj
+
+  Roba:
+    sifra: string:50 unique
+    naziv: string:150
+    opis: text nullable
+    relationships:
+      hasMany: MagacinRoba, StavkaTransakcije
+
+  Magacin:
+    naziv: string:150
+    adresa: string:255
+    relationships:
+      hasMany: MagacinRoba, StavkaTransakcije
+
+  MagacinRoba:
+    magacin_id: id foreign:magacins
+    roba_id: id foreign:robas
+    kolicina: integer unsigned default:0
+    indexes:
+      - unique: magacin_id, roba_id
+
+  Transakcija:
+    zaposleni_id: id foreign:zaposlenis
+    datum: dateTime
+    tip: enum:prijem,prodaja,rashod
+    razlog: text nullable
+    relationships:
+      hasMany: StavkaTransakcije
+
+  StavkaTransakcije:
+    transakcija_id: id foreign:transakcijas
+    magacin_id: id foreign:magacins
+    roba_id: id foreign:robas
+    cena: decimal:10,2
+    kolicina: integer unsigned
+    indexes:
+      - unique: transakcija_id, magacin_id, roba_id
+
+  Izvestaj:
+    zaposleni_id: id foreign:zaposlenis
+    datum: dateTime
+    opis: text
+    tip: enum:prijem,prodaja,rashod
 
 controllers:
-  # ...
+  Transakcija:
+    index:
+      query: all:transakcijas
+      render: transakcija.index with:transakcijas
+    create:
+      render: transakcija.create
+    store:
+      validate: transakcija
+      save: transakcija
+      flash: transakcija.id
+      redirect: transakcija.index
+    show:
+      render: transakcija.show with:transakcija
+
+  Magacin:
+    index:
+      query: all:magacins
+      render: magacin.index with:magacins
+    show:
+      render: magacin.show with:magacin
+
+  Roba:
+    index:
+      query: all:robas
+      render: roba.index with:robas
+    create:
+      render: roba.create
+    store:
+      validate: roba
+      save: roba
+      redirect: roba.index
+    show:
+      render: roba.show with:roba
+
+  Izvestaj:
+    index:
+      query: all:izvestajs
+      render: izvestaj.index with:izvestajs
+    create:
+      render: izvestaj.create
+    store:
+      validate: izvestaj
+      save: izvestaj
+      redirect: izvestaj.index
+    show:
+      render: izvestaj.show with:izvestaj
