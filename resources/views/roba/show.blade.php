@@ -1,0 +1,103 @@
+@extends('layouts.app')
+
+@section('title', $roba->naziv)
+
+@section('content')
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ route('robas.index') }}" class="text-pharmacy text-decoration-none">Roba</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ $roba->naziv }}</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">{{ $roba->naziv }}</h1>
+            <span class="badge bg-light text-dark border font-monospace">Šifra: {{ $roba->sifra }}</span>
+        </div>
+        <a href="{{ route('robas.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Nazad na listu
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header py-3">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="bi bi-info-circle text-pharmacy me-2"></i>Osnovni podaci
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted">ID</dt>
+                        <dd class="col-sm-8">#{{ $roba->id }}</dd>
+
+                        <dt class="col-sm-4 text-muted">Šifra</dt>
+                        <dd class="col-sm-8"><span class="font-monospace">{{ $roba->sifra }}</span></dd>
+
+                        <dt class="col-sm-4 text-muted">Naziv</dt>
+                        <dd class="col-sm-8 fw-semibold">{{ $roba->naziv }}</dd>
+
+                        <dt class="col-sm-4 text-muted">Opis</dt>
+                        <dd class="col-sm-8">{{ $roba->opis ?: 'Nema unetog opisa.' }}</dd>
+
+                        <dt class="col-sm-4 text-muted">Kreirano</dt>
+                        <dd class="col-sm-8 mb-0">{{ $roba->created_at?->format('d.m.Y. H:i') ?? '—' }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="bi bi-building text-pharmacy me-2"></i>Stanje po magacinima
+                    </h2>
+                    <span class="badge bg-pharmacy-subtle text-pharmacy rounded-pill">{{ $roba->magacinRobas->count() }}</span>
+                </div>
+
+                @if ($roba->magacinRobas->isEmpty())
+                    <div class="card-body text-center py-4 text-muted">
+                        <i class="bi bi-box text-muted fs-2 d-block mb-2"></i>
+                        Ova roba trenutno nije zavedena ni u jednom magacinu.
+                    </div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Magacin</th>
+                                    <th>Adresa</th>
+                                    <th class="text-end pe-4">Količina</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($roba->magacinRobas as $stanje)
+                                    <tr>
+                                        <td class="ps-4">
+                                            @if ($stanje->magacin)
+                                                <a href="{{ route('magacins.show', $stanje->magacin) }}" class="text-pharmacy text-decoration-none fw-semibold">
+                                                    {{ $stanje->magacin->naziv }}
+                                                </a>
+                                            @else
+                                                <span class="text-muted">Magacin #{{ $stanje->magacin_id }}</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-muted">{{ $stanje->magacin?->adresa ?? '—' }}</td>
+                                        <td class="text-end pe-4">
+                                            <span class="badge {{ $stanje->kolicina > 0 ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} rounded-pill px-3">
+                                                {{ $stanje->kolicina }} kom
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+@endsection

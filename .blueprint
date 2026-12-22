@@ -1,2 +1,55 @@
+created:
+    - app/Http/Controllers/TransakcijaController.php
+    - app/Http/Controllers/MagacinController.php
+    - app/Http/Controllers/RobaController.php
+    - app/Http/Controllers/IzvestajController.php
+    - database/factories/ZaposleniFactory.php
+    - database/factories/RobaFactory.php
+    - database/factories/MagacinFactory.php
+    - database/factories/MagacinRobaFactory.php
+    - database/factories/TransakcijaFactory.php
+    - database/factories/StavkaTransakcijeFactory.php
+    - database/factories/IzvestajFactory.php
+    - database/migrations/2026_12_22_120625_create_zaposlenis_table.php
+    - database/migrations/2026_12_22_120626_create_robas_table.php
+    - database/migrations/2026_12_22_120627_create_magacins_table.php
+    - database/migrations/2026_12_22_120628_create_magacin_robas_table.php
+    - database/migrations/2026_12_22_120629_create_transakcijas_table.php
+    - database/migrations/2026_12_22_120630_create_stavka_transakcijes_table.php
+    - database/migrations/2026_12_22_120631_create_izvestajs_table.php
+    - app/Models/Zaposleni.php
+    - app/Models/Roba.php
+    - app/Models/Magacin.php
+    - app/Models/MagacinRoba.php
+    - app/Models/Transakcija.php
+    - app/Models/StavkaTransakcije.php
+    - app/Models/Izvestaj.php
+    - tests/Feature/Http/Controllers/TransakcijaControllerTest.php
+    - tests/Feature/Http/Controllers/MagacinControllerTest.php
+    - tests/Feature/Http/Controllers/RobaControllerTest.php
+    - tests/Feature/Http/Controllers/IzvestajControllerTest.php
+    - app/Http/Requests/TransakcijaStoreRequest.php
+    - app/Http/Requests/RobaStoreRequest.php
+    - app/Http/Requests/IzvestajStoreRequest.php
+    - resources/views/transakcija/index.blade.php
+    - resources/views/transakcija/create.blade.php
+    - resources/views/transakcija/show.blade.php
+    - resources/views/magacin/index.blade.php
+    - resources/views/magacin/show.blade.php
+    - resources/views/roba/index.blade.php
+    - resources/views/roba/create.blade.php
+    - resources/views/roba/show.blade.php
+    - resources/views/izvestaj/index.blade.php
+    - resources/views/izvestaj/create.blade.php
+    - resources/views/izvestaj/show.blade.php
+updated:
+    - routes/web.php
 models:
     User: { name: string, email: string, email_verified_at: 'datetime nullable', password: string, remember_token: 'string nullable' }
+    Zaposleni: { ime: 'string:100', prezime: 'string:100', username: 'string:100 unique', password: string, uloga: 'enum:magacioner,apotekar,magistar_farmacije', relationships: { hasMany: 'Transakcija, Izvestaj' } }
+    Roba: { sifra: 'string:50 unique', naziv: 'string:150', opis: 'text nullable', relationships: { hasMany: 'MagacinRoba, StavkaTransakcije' } }
+    Magacin: { naziv: 'string:150', adresa: 'string:255', relationships: { hasMany: 'MagacinRoba, StavkaTransakcije' } }
+    MagacinRoba: { magacin_id: 'id foreign:magacins', roba_id: 'id foreign:robas', kolicina: 'integer unsigned default:0', indexes: [{ unique: 'magacin_id, roba_id' }] }
+    Transakcija: { zaposleni_id: 'id foreign:zaposlenis', datum: dateTime, tip: 'enum:prijem,prodaja,rashod', razlog: 'text nullable', relationships: { hasMany: StavkaTransakcije } }
+    StavkaTransakcije: { transakcija_id: 'id foreign:transakcijas', magacin_id: 'id foreign:magacins', roba_id: 'id foreign:robas', cena: 'decimal:10,2', kolicina: 'integer unsigned', indexes: [{ unique: 'transakcija_id, magacin_id, roba_id' }] }
+    Izvestaj: { zaposleni_id: 'id foreign:zaposlenis', datum: dateTime, opis: text, tip: 'enum:prijem,prodaja,rashod' }
