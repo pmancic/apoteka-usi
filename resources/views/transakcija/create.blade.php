@@ -220,8 +220,10 @@
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-end gap-2 mt-4">
-                    <a href="{{ route('transakcijas.index') }}" class="btn btn-outline-secondary">Odustani</a>
+                <div class="d-flex justify-content-between align-items-center gap-2 mt-4">
+                    <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">
+                        Otkaži {{ mb_strtolower($tip === 'porudzbina' ? 'porudžbinu' : $tip) }}
+                    </a>
                     <button type="submit" class="btn btn-pharmacy px-4 fw-semibold">
                         <i class="bi bi-check-lg me-1"></i> {{ $meta['btn'] }}
                     </button>

@@ -185,4 +185,87 @@
             </div>
         </div>
     </div>
+
+    @if ((int) session('transakcija.id') === (int) $transakcija->id)
+        @php
+            $padez = match ($transakcija->tip) {
+                'porudzbina' => ['o' => 'porudžbini', 'kreiran' => 'Porudžbina uspešno kreirana!', 'novi_pitanje' => 'novu porudžbinu', 'novi_btn' => 'Nova porudžbina'],
+                'prijem' => ['o' => 'prijemu', 'kreiran' => 'Prijem uspešno kreiran!', 'novi_pitanje' => 'novi prijem', 'novi_btn' => 'Novi prijem'],
+                'prodaja' => ['o' => 'prodaji', 'kreiran' => 'Prodaja uspešno kreirana!', 'novi_pitanje' => 'novu prodaju', 'novi_btn' => 'Nova prodaja'],
+                'rashod' => ['o' => 'rashodu', 'kreiran' => 'Rashod uspešno kreiran!', 'novi_pitanje' => 'novi rashod', 'novi_btn' => 'Novi rashod'],
+                default => ['o' => 'transakciji', 'kreiran' => 'Transakcija uspešno kreirana!', 'novi_pitanje' => 'novu transakciju', 'novi_btn' => 'Nova transakcija'],
+            };
+        @endphp
+
+        <div class="modal fade no-print" id="postSaveModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header border-0 pb-0">
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+                    </div>
+                    <div class="modal-body text-center px-4 pb-4 pt-2">
+                        <div id="stepPrintPrompt">
+                            <div class="bg-pharmacy-subtle text-pharmacy rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px;">
+                                <i class="bi bi-printer fs-4"></i>
+                            </div>
+                            <h3 class="h5 fw-bold mb-4">Želite li da odštampate potvrdu o {{ $padez['o'] }}?</h3>
+                            <div class="d-flex justify-content-center gap-3">
+                                <button type="button" class="btn btn-pharmacy px-4" id="btnPrintYes">Da</button>
+                                <button type="button" class="btn btn-outline-secondary px-4" id="btnPrintNo">Ne</button>
+                            </div>
+                        </div>
+
+                        <div id="stepNextPrompt" class="d-none">
+                            <div class="bg-success-subtle text-success rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px;">
+                                <i class="bi bi-check-lg fs-3"></i>
+                            </div>
+                            <h3 class="h5 fw-bold mb-2">{{ $padez['kreiran'] }}</h3>
+                            <p class="text-muted mb-4">Želite li da napravite {{ $padez['novi_pitanje'] }}?</p>
+                            <div class="d-flex justify-content-center flex-wrap gap-2">
+                                @if (auth()->user()->mozeTipTransakcije($transakcija->tip))
+                                    <a href="{{ route('transakcijas.create', ['tip' => $transakcija->tip]) }}" class="btn btn-pharmacy px-4">
+                                        {{ $padez['novi_btn'] }}
+                                    </a>
+                                @endif
+                                <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary px-4">
+                                    Nazad na početnu
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @push('scripts')
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const modalEl = document.getElementById('postSaveModal');
+                    if (!modalEl || typeof bootstrap === 'undefined') return;
+
+                    const modal = new bootstrap.Modal(modalEl);
+                    const stepPrint = document.getElementById('stepPrintPrompt');
+                    const stepNext = document.getElementById('stepNextPrompt');
+
+                    const goNext = () => {
+                        stepPrint.classList.add('d-none');
+                        stepNext.classList.remove('d-none');
+                    };
+
+                    document.getElementById('btnPrintYes').addEventListener('click', () => {
+                        modal.hide();
+                        setTimeout(() => {
+                            window.print();
+                            goNext();
+                            modal.show();
+                        }, 250);
+                    });
+
+                    document.getElementById('btnPrintNo').addEventListener('click', goNext);
+
+                    modal.show();
+                });
+            </script>
+        @endpush
+    @endif
 @endsection

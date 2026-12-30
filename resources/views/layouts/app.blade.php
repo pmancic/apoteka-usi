@@ -176,34 +176,6 @@
     </nav>
 
     <main class="container py-4">
-        @if (session('transakcija.id'))
-            @php
-                $flashTip = session('transakcija.tip');
-                $flashTipLabel = match ($flashTip) {
-                    'porudzbina' => 'Porudžbina',
-                    'prijem' => 'Prijem',
-                    'prodaja' => 'Prodaja',
-                    'rashod' => 'Rashod',
-                    default => 'Transakcija',
-                };
-            @endphp
-            <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2" role="alert">
-                <div class="d-flex align-items-center">
-                    <i class="bi bi-check-circle-fill me-2 fs-5"></i>
-                    <div>
-                        {{ $flashTipLabel }} <strong>#{{ session('transakcija.id') }}</strong> je uspešno evidentiran(a) i zalihe su ažurirane.
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-2 no-print">
-                    @if ($flashTip && auth()->check() && auth()->user()->mozeTipTransakcije($flashTip))
-                        <a href="{{ route('transakcijas.create', ['tip' => $flashTip]) }}" class="btn btn-success btn-sm">
-                            <i class="bi bi-plus-lg me-1"></i> Novi {{ mb_strtolower($flashTipLabel) }}
-                        </a>
-                    @endif
-                    <button type="button" class="btn-close position-static" data-bs-dismiss="alert" aria-label="Zatvori"></button>
-                </div>
-            </div>
-        @endif
 
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 d-flex align-items-center" role="alert">

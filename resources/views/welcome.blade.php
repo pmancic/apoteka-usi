@@ -3,44 +3,7 @@
 @section('title', 'Početna')
 
 @section('content')
-    <div class="p-4 p-md-5 mb-4 rounded-4 text-white shadow-sm" style="background: linear-gradient(135deg, #0d5c56 0%, #0f766e 60%, #14b8a6 100%);">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-8">
-                <span class="badge bg-white text-pharmacy mb-3 px-3 py-2 rounded-pill fw-semibold">
-                    <i class="bi bi-person-badge me-1"></i> {{ auth()->user()->puno_ime }} &middot; {{ auth()->user()->ulogaLabel() }}
-                </span>
-                <h1 class="display-6 fw-bold mb-2">Sistem za upravljanje apotekom</h1>
-                <p class="lead mb-4 opacity-75">
-                    Praćenje zaliha, rokova trajanja, porudžbina, prijema, prodaje, rashoda i izveštaja.
-                </p>
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach (auth()->user()->dozvoljeniTipoviTransakcija() as $tip)
-                        @php
-                            $action = match ($tip) {
-                                'porudzbina' => ['label' => 'Nova porudžbina', 'icon' => 'bi-bag-plus'],
-                                'prijem' => ['label' => 'Prijem robe', 'icon' => 'bi-arrow-down-circle'],
-                                'prodaja' => ['label' => 'Prodaja robe', 'icon' => 'bi-cart-check'],
-                                'rashod' => ['label' => 'Rashod robe', 'icon' => 'bi-dash-circle'],
-                            };
-                        @endphp
-                        <a href="{{ route('transakcijas.create', ['tip' => $tip]) }}" class="btn {{ $loop->first ? 'btn-light text-pharmacy' : 'btn-outline-light' }} fw-semibold">
-                            <i class="bi {{ $action['icon'] }} me-1"></i> {{ $action['label'] }}
-                        </a>
-                    @endforeach
-                    @if (auth()->user()->isMagistar())
-                        <a href="{{ route('izvestajs.index') }}" class="btn btn-outline-light fw-semibold">
-                            <i class="bi bi-graph-up-arrow me-1"></i> Analiza i izveštaji
-                        </a>
-                    @endif
-                </div>
-            </div>
-            <div class="col-lg-4 d-none d-lg-flex justify-content-center">
-                <div class="bg-white bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style="width: 170px; height: 170px;">
-                    <i class="bi bi-capsule-pill" style="font-size: 4.5rem;"></i>
-                </div>
-            </div>
-        </div>
-    </div>
+    @include('dashboards._kartice')
 
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3">
