@@ -17,7 +17,7 @@ Web aplikacija za upravljanje zalihama lekova, magacinima, porudžbinama, prijem
 ## Preuzimanje projekta
 
 ```bash
-git clone <URL_GITHUB_REPOZITORIJUMA>
+git clone https://github.com/pmancic/apoteka-usi
 cd apoteka-usi
 ```
 
