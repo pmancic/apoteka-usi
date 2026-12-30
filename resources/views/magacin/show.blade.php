@@ -33,6 +33,18 @@
                     <i class="bi bi-plus-lg me-1"></i> {{ $label }}
                 </a>
             @endforeach
+            @if (auth()->user()->isMagistar())
+                <a href="{{ route('magacins.edit', $magacin) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-pencil me-1"></i> Izmeni
+                </a>
+                <form action="{{ route('magacins.destroy', $magacin) }}" method="POST" class="m-0" onsubmit="return confirm('Obrisati ovaj magacin?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-trash me-1"></i> Obriši
+                    </button>
+                </form>
+            @endif
             <a href="{{ route('magacins.index') }}" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-arrow-left me-1"></i> Nazad
             </a>

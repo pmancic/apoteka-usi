@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('zaposleni_id')->constrained();
             $table->dateTime('datum');
             $table->text('opis');
-            $table->enum('tip', ["prijem","prodaja","rashod"]);
+            $table->enum('tip', ['prijem', 'prodaja', 'rashod']);
             $table->timestamps();
         });
 

@@ -7,6 +7,7 @@ use App\Models\MagacinRoba;
 use App\Models\Roba;
 use App\Models\StavkaTransakcije;
 use App\Models\Transakcija;
+use App\Models\Zaposleni;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -14,6 +15,7 @@ class DashboardController extends Controller
 {
     public function __invoke(): View
     {
+        /** @var Zaposleni $user */
         $user = Auth::user();
 
         if ($user->isMagacioner()) {

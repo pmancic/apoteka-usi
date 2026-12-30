@@ -42,7 +42,7 @@
             </div>
             <div class="card-body p-4">
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-3">
+                    <div class="col-md-6 col-lg-3">
                         <label for="pickerMagacin" class="form-label fw-semibold small mb-1">Magacin</label>
                         <select class="form-select" id="pickerMagacin">
                             @foreach ($magacini as $m)
@@ -51,7 +51,7 @@
                         </select>
                     </div>
 
-                    <div class="col-md-3">
+                    <div class="col-md-6 col-lg-3">
                         <label for="pickerRoba" class="form-label fw-semibold small mb-1">Lek / Artikal</label>
                         <select class="form-select" id="pickerRoba">
                             <option value="">— Izaberite artikal —</option>
@@ -61,19 +61,19 @@
                         </select>
                     </div>
 
-                    <div class="col-sm-4 col-md-1">
+                    <div class="col-sm-4 col-lg-2">
                         <label for="pickerCena" class="form-label fw-semibold small mb-1">Cena (RSD)</label>
                         <input type="number" step="0.01" min="0" class="form-control" id="pickerCena" value="0.00">
                     </div>
 
-                    <div class="col-sm-4 col-md-1">
+                    <div class="col-sm-4 col-lg-2">
                         <label for="pickerKolicina" class="form-label fw-semibold small mb-1">Količina</label>
                         <input type="number" step="1" min="1" class="form-control" id="pickerKolicina" value="1">
                     </div>
 
-                    <div class="col-sm-4 col-md-4">
+                    <div class="col-sm-4 col-lg-2">
                         <button type="button" class="btn btn-pharmacy w-100" id="addStavkaBtn">
-                            <i class="bi bi-plus-lg me-1"></i> Dodaj stavku
+                            <i class="bi bi-plus-lg me-1"></i> Dodaj
                         </button>
                     </div>
                 </div>

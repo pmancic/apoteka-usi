@@ -16,7 +16,7 @@ class ZaposleniFactory extends Factory
             'prezime' => fake()->regexify('[A-Za-z0-9]{100}'),
             'username' => fake()->userName(),
             'password' => fake()->password(),
-            'uloga' => fake()->randomElement(["magacioner","apotekar","magistar_farmacije"]),
+            'uloga' => fake()->randomElement(['magacioner', 'apotekar', 'magistar_farmacije']),
         ];
     }
 }

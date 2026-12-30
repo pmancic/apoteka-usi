@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Zaposleni;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +16,7 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
+        /** @var Zaposleni|null $user */
         $user = $request->user();
 
         if (! $user) {

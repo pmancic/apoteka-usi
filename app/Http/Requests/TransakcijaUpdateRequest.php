@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Transakcija;
+use App\Models\Zaposleni;
 use Illuminate\Foundation\Http\FormRequest;
 
 class TransakcijaUpdateRequest extends FormRequest
@@ -12,6 +13,7 @@ class TransakcijaUpdateRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        /** @var Zaposleni|null $user */
         $user = $this->user();
         /** @var Transakcija|null $transakcija */
         $transakcija = $this->route('transakcija');

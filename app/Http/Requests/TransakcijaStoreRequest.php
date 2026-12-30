@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Zaposleni;
 use Illuminate\Foundation\Http\FormRequest;
 
 class TransakcijaStoreRequest extends FormRequest
@@ -11,6 +12,7 @@ class TransakcijaStoreRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        /** @var Zaposleni|null $user */
         $user = $this->user();
 
         if (! $user) {

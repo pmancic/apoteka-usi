@@ -16,7 +16,7 @@ class IzvestajFactory extends Factory
             'zaposleni_id' => Zaposleni::factory(),
             'datum' => fake()->dateTime(),
             'opis' => fake()->text(),
-            'tip' => fake()->randomElement(["prijem","prodaja","rashod"]),
+            'tip' => fake()->randomElement(['prijem', 'prodaja', 'rashod']),
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\IzvestajStoreRequest;
+use App\Http\Requests\IzvestajUpdateRequest;
 use App\Models\Izvestaj;
 use App\Models\Roba;
 use App\Models\StavkaTransakcije;
@@ -79,6 +80,30 @@ class IzvestajController extends Controller
         return view('izvestaj.show', [
             'izvestaj' => $izvestaj,
         ]);
+    }
+
+    public function edit(Izvestaj $izvestaj): View
+    {
+        return view('izvestaj.edit', [
+            'izvestaj' => $izvestaj,
+        ]);
+    }
+
+    public function update(IzvestajUpdateRequest $request, Izvestaj $izvestaj): RedirectResponse
+    {
+        $izvestaj->update($request->validated());
+
+        return redirect()->route('izvestajs.show', $izvestaj)
+            ->with('success', "Izveštaj #{$izvestaj->id} je uspešno izmenjen.");
+    }
+
+    public function destroy(Izvestaj $izvestaj): RedirectResponse
+    {
+        $id = $izvestaj->id;
+        $izvestaj->delete();
+
+        return redirect()->route('izvestajs.index')
+            ->with('success', "Izveštaj #{$id} je uspešno obrisan.");
     }
 
     /**

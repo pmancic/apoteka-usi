@@ -9,6 +9,7 @@ use App\Models\MagacinRoba;
 use App\Models\Roba;
 use App\Models\StavkaTransakcije;
 use App\Models\Transakcija;
+use App\Models\Zaposleni;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,6 +55,7 @@ class TransakcijaController extends Controller
 
     public function create(Request $request): View
     {
+        /** @var Zaposleni $user */
         $user = Auth::user();
         $dozvoljeniTipovi = $user->dozvoljeniTipoviTransakcija();
         $trazeniTip = $request->string('tip')->toString();
@@ -89,6 +91,7 @@ class TransakcijaController extends Controller
     public function store(TransakcijaStoreRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        /** @var Zaposleni $user */
         $user = Auth::user();
         $tip = $validated['tip'];
 
@@ -130,6 +133,7 @@ class TransakcijaController extends Controller
 
     public function edit(Transakcija $transakcija): View|RedirectResponse
     {
+        /** @var Zaposleni $user */
         $user = Auth::user();
 
         if (! $transakcija->mozeIzmeniti($user)) {
@@ -194,6 +198,7 @@ class TransakcijaController extends Controller
 
     public function destroy(Transakcija $transakcija): RedirectResponse
     {
+        /** @var Zaposleni $user */
         $user = Auth::user();
 
         if (! $transakcija->mozeObrisati($user)) {
