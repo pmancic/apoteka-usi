@@ -139,7 +139,7 @@ curl -H "Accept: application/json" http://127.0.0.1:8000/api/roba
 - **Pokretanje pojedinačnog test fajla ili metode:**
   ```bash
   php artisan test tests/Unit/RobaUnitTest.php
-  php artisan test --filter=rashod_validates_reason_and_decrements_stock
+  php artisan test --filter=rashod_zahteva_razlog_i_umanjuje_stanje_zaliha
   ```
 - **Provera stila koda (Laravel Pint — bez izmene fajlova):**
   ```bash
