@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Zaposleni;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,7 +13,10 @@ class RobaUpdateRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->isMagistar() ?? false;
+        /** @var Zaposleni|null $user */
+        $user = $this->user();
+
+        return $user?->isMagistar() ?? false;
     }
 
     /**

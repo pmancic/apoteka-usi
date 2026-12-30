@@ -16,6 +16,9 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Zaposleni $user */
+        $user = $this->user();
+
         return [
             'ime' => ['required', 'string', 'max:100'],
             'prezime' => ['required', 'string', 'max:100'],
@@ -24,7 +27,7 @@ class ProfileUpdateRequest extends FormRequest
                 'string',
                 'lowercase',
                 'max:100',
-                Rule::unique(Zaposleni::class)->ignore($this->user()->id),
+                Rule::unique(Zaposleni::class)->ignore($user->id),
             ],
         ];
     }

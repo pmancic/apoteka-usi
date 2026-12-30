@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Zaposleni;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,8 +25,11 @@ class ConfirmablePasswordController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        /** @var Zaposleni $user */
+        $user = $request->user();
+
         if (! Auth::guard('web')->validate([
-            'username' => $request->user()->username,
+            'username' => $user->username,
             'password' => $request->password,
         ])) {
             throw ValidationException::withMessages([

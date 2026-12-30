@@ -1,44 +1,58 @@
 <?php
 
+namespace Tests\Feature\Auth;
+
 use App\Models\Zaposleni;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
 
-test('password can be updated', function () {
-    $user = Zaposleni::factory()->create([
-        'password' => Hash::make('password'),
-    ]);
+final class PasswordUpdateTest extends TestCase
+{
+    use RefreshDatabase;
 
-    $response = $this
-        ->actingAs($user)
-        ->from('/profile')
-        ->put('/password', [
-            'current_password' => 'password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+    #[Test]
+    public function password_can_be_updated(): void
+    {
+        $user = Zaposleni::factory()->create([
+            'password' => Hash::make('password'),
         ]);
 
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect('/profile');
+        $response = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->put('/password', [
+                'current_password' => 'password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ]);
 
-    $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
-});
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
 
-test('correct password must be provided to update password', function () {
-    $user = Zaposleni::factory()->create([
-        'password' => Hash::make('password'),
-    ]);
+        $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
+    }
 
-    $response = $this
-        ->actingAs($user)
-        ->from('/profile')
-        ->put('/password', [
-            'current_password' => 'wrong-password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+    #[Test]
+    public function correct_password_must_be_provided_to_update_password(): void
+    {
+        $user = Zaposleni::factory()->create([
+            'password' => Hash::make('password'),
         ]);
 
-    $response
-        ->assertSessionHasErrorsIn('updatePassword', 'current_password')
-        ->assertRedirect('/profile');
-});
+        $response = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->put('/password', [
+                'current_password' => 'wrong-password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ]);
+
+        $response
+            ->assertSessionHasErrorsIn('updatePassword', 'current_password')
+            ->assertRedirect('/profile');
+    }
+}

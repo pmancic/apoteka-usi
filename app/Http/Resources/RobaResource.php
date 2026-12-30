@@ -2,9 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Roba;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin Roba
+ */
 class RobaResource extends JsonResource
 {
     /**

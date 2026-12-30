@@ -1,21 +1,36 @@
 <?php
 
-test('registration screen can be rendered', function () {
-    $response = $this->get('/register');
+namespace Tests\Feature\Auth;
 
-    $response->assertStatus(200);
-});
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
 
-test('new zaposleni can register', function () {
-    $response = $this->post('/register', [
-        'ime' => 'Petar',
-        'prezime' => 'Petrović',
-        'username' => 'ppetrovic',
-        'uloga' => 'apotekar',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
+final class RegistrationTest extends TestCase
+{
+    use RefreshDatabase;
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
-});
+    #[Test]
+    public function registration_screen_can_be_rendered(): void
+    {
+        $response = $this->get('/register');
+
+        $response->assertStatus(200);
+    }
+
+    #[Test]
+    public function new_zaposleni_can_register(): void
+    {
+        $response = $this->post('/register', [
+            'ime' => 'Petar',
+            'prezime' => 'Petrović',
+            'username' => 'ppetrovic',
+            'uloga' => 'apotekar',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+}

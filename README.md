@@ -82,6 +82,8 @@ Konfiguracija kontejnera se nalazi u fajlu [`compose.yaml`](compose.yaml) i defi
    ```
    *(ili `docker compose up -d`)*
 
+   > MySQL je na računaru izložen na portu **3307** (da ne bi bilo konflikta sa lokalnim MySQL-om / XAMPP-om na 3306). Port se može promeniti promenljivom `FORWARD_DB_PORT` u `.env` fajlu. Ako je port 80 zauzet, postavite npr. `APP_PORT=8080`. Unutar kontejnera aplikacija se i dalje povezuje na `mysql:3306`.
+
 3. **Migracije i seederi unutar kontejnera:**
    ```bash
    ./vendor/bin/sail artisan key:generate
